@@ -40,13 +40,9 @@ Assert-Check ($ini -match '(?m)^game = LE3\r?$' -and $ini -notmatch '(?m)^mergem
 Assert-Check ($ini.Contains('[CUSTOMDLC]') -and $ini.Contains('destdirs = DLC_MOD_NoFuelGathering')) 'settings DLC'
 Assert-Check ($ini.Contains('Condition=COND_DLC_PRESENT,ConditionalDLC=DLC_MOD_LE3Patch,ModOperation=OP_NOTHING,OptionKey=NFGPatch') -and
               [regex]::Matches($ini,'DependsOnKeys="\+NFGPatch"').Count -eq 2) 'Community Patch detection'
-foreach ($id in 'Reveal','Manual','Restore') {
-    $dir = if ($id -eq 'Restore') { 'Restore' } else { 'Hints' }
-    Assert-Check ($ini -match "ModAltDLC=$dir,[^()]*DependsOnKeys=`"\+NFG$id`",DependsOnMetAction=ACTION_DISALLOW_SELECT_CHECKED") "menu for $id"
-    if ($id -ne 'Restore') {
-        Assert-Check ($ini.Contains('OptionKey=NFG' + $id + ',DependsOnKeys="+NFGPatch"')) "$id requires Mod Settings"
-    }
-}
+Assert-Check ($ini -match '(?m)^cmmver = 9\.0\r?$') 'M3 v2 requirements'
+Assert-Check ($ini -match 'ConditionalDLC=DLC_MOD_PersistentSettings,.*ModAltDLC=WithFov,') 'detect the Field of View page'
+Assert-Check ($ini -match 'ModAltDLC=Restore,[^()]*DependsOnKeys="\+NFGRestore"') 'restore removes fuel controls'
 Assert-Check ([regex]::Matches($ini, 'CheckedByDefault=True').Count -eq 1) 'exactly one default'
 Assert-Check ([regex]::Matches($ini, 'OP_APPLY_MERGEMODS').Count -eq 6) 'exactly six mutually exclusive choices'
 $targets = 'BioSFHandler_GalaxyMap.Initialize', 'SFXSystem.ObjectVisited'
@@ -58,14 +54,32 @@ foreach ($mode in $expected.Keys) {
     Assert-Check ($manifest.game -ceq 'LE3' -and $manifest.files.Count -eq 1 -and
                   $manifest.files[0].filename -ceq 'SFXGame.pcc') "$mode target"
     $changes = $manifest.files[0].changes
-    Assert-Check (($changes.entryname -join ',') -ceq ($targets -join ',')) "$mode functions"
+    $names = @($targets)
+    if ($mode -ne 'Restore') { $names += 'NFG_FuelMode','NFG_FuelHints' }
+    Assert-Check (($changes.entryname -join ',') -ceq ($names -join ',')) "$mode functions and option classes"
+    Assert-Check (!$manifest.files[0].applytoalllocalizations) 'no localized game package changes'
     foreach ($change in $changes) {
-        Assert-Check (($change.PSObject.Properties.Name -join ',') -ceq 'entryname,scriptupdate') 'script-only merge'
+        Assert-Check (!$change.propertyupdates -and !$change.disableconfigupdate -and !$change.assetupdate -and
+            !$change.sequenceskipupdate -and !$change.addtoclassorreplace) 'only scripted changes'
+        if ($change.classupdate) {
+            $class = $change.entryname
+            $code = $change.classupdate.scripttext
+            $log = [LegendaryExplorerCore.UnrealScript.Compiling.Errors.MessageLog]::new()
+            $result = [LegendaryExplorerCore.UnrealScript.UnrealScriptCompiler]::CompileOutlineAST($code, 'Class', $log, 'LE3')
+            Assert-Check (!$log.HasErrors -and $result.Item1.Name -ceq $class -and
+                $change.classupdate.assetname -ceq "$class.uc" -and $code.Contains('OptionIsAvailable()')) "slider class $class"
+            Assert-Check (($code -replace 'SetInt\(54874, Saved, true\)', '') -notmatch 'SetInt|SetBool|SaveProfile|ConsoleCommand') 'per-save options only'
+            continue
+        }
         $code = $change.scriptupdate.scripttext
         $log = [LegendaryExplorerCore.UnrealScript.Compiling.Errors.MessageLog]::new()
         $result = [LegendaryExplorerCore.UnrealScript.UnrealScriptCompiler]::CompileOutlineAST($code, 'Function', $log, 'LE3')
         Assert-Check (!$log.HasErrors -and $result.Item1.Name -eq $change.entryname.Split('.')[1]) "UnrealScript signature $mode"
         $body = $code -replace '//[^\n]*', ''
+        if ($mode -ne 'Restore' -and $change.entryname -eq $targets[0]) {
+            Assert-Check ([regex]::Matches($body, 'SetBool\(54875, true, false, true\)').Count -eq 1) 'first-open flag'
+            $body = $body.Replace('SetBool(54875, true, false, true)', '')
+        }
         Assert-Check ($body -notmatch '\b(AwardFuel|CurrentFuel|OnSystemScan|SystemObjectScanned|ScanSystem|FeatureProbed|SetBool|SetInt|SaveProfile|ConsoleCommand)\b') 'no reward, scan or profile side effects'
         if ($mode -eq 'Restore') {
             Assert-Check ($body -notmatch 'SetVisited|GetGlobalVariables|SetSystemScannedState|AddNotification_Custom') 'clean restore'
@@ -85,39 +99,29 @@ $mount.LoadMountFileME3([IO.MemoryStream]::new($release.Dlc["$cooked/Mount.dlc"]
 Assert-Check ($mount.MountPriority -eq 19374 -and $mount.TLKID -eq 73819370 -and $mount.MountFlags.FlagValue -eq 8) 'single-player mount without save dependency'
 Assert-Check ($release.Dlc.Count -eq 12) 'only mount, three config variants and eight text files'
 $refs = [Collections.Generic.HashSet[int]]::new()
-foreach ($variant in $cooked, 'Hints', 'Restore') {
+foreach ($variant in $cooked, 'WithFov', 'Restore') {
     $stream = [IO.MemoryStream]::new($release.Dlc["$variant/Default_$folder.bin"])
     $assets = [LegendaryExplorerCore.Coalesced.CoalescedConverter]::DecompileGame3ToMemory($stream)
     $xml = [xml]$assets['BioUI.xml']
-    $rows = @($xml.SelectNodes('//Section[@name="sfxgamecontent.sfxguidata_modsettings_root"]/Property[@name="modsettingitemarray"]/Value[@type="3"]'))
     if ($variant -eq 'Restore') {
         Assert-Check (!$xml.SelectNodes('//Property').Count) 'restore hides all menu actions'
         continue
     }
-    $count = if ($variant -eq 'Hints') { 14 } else { 12 }
-    Assert-Check ($rows.Count -eq $count) "menu row count for $variant"
-    foreach ($row in $rows) {
-        foreach ($match in [regex]::Matches($row.InnerText, 'srChoice(?:Name|Description)=(\d+)')) {
-            [void]$refs.Add([int]$match.Groups[1].Value)
-        }
+    $section = $xml.SelectSingleNode('//Section[@name="sfxgame.biosfhandler_options"]')
+    $rows = $section.SelectNodes('Property[@name="textslideroptions"]/Value[@type="3"]')
+    Assert-Check ($rows.Count -eq 2) "mode and hint sliders for $variant"
+    Assert-Check ($rows[0].InnerText -match 'OPTION_CONTENT_2.*SFXGame.NFG_FuelMode' -and
+                  $rows[1].InnerText -match 'OPTION_CONTENT_3.*SFXGame.NFG_FuelHints') 'slider classes'
+    $page = $section.SelectSingleNode('Property[@name="optionpages"]')
+    if ($variant -eq 'WithFov') {
+        Assert-Check ($page.SelectSingleNode('Value[@type="4"]').InnerText -ceq '(label=3402311, story=3402312, options=(OPTION_CONTENT_1) )') 'replace the existing FOV page only'
+        Assert-Check ($page.SelectSingleNode('Value[@type="3"]').InnerText -match 'options=\(OPTION_CONTENT_1,OPTION_CONTENT_2,OPTION_CONTENT_3\)') 'retain Field of View'
+    } else {
+        Assert-Check ($page.InnerText -match 'options=\(OPTION_CONTENT_2,OPTION_CONTENT_3\)') 'standalone menu'
     }
-    $content = $rows.InnerText
-    Assert-Check ($content[0].Contains('DisplayPlotBool=-54873,ApplySettingBools[0]=54873')) 'expand fuel settings'
-    foreach ($id in 0..5) {
-        $set = "ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=$id)"
-        $actions = $content.Where({ $_.Contains('DisplayPlotBool=54873') -and $_.Contains($set) })
-        Assert-Check ($actions.Count -eq 1 -and $actions[0].Contains('ApplySettingBools[0]=-54873')) "mode action $id"
-    }
-    foreach ($id in 0,1,2,3,4,5,10,14,15) {
-        $visible = $id -in 4,5,14,15 -or ($variant -eq 'Hints' -and $id -in 0,10)
-        $toggle = $content.Where({ $_.Contains("DisplayPlotInt=(PlotIntId=54874,PlotIntValue=$id)") })
-        Assert-Check ($toggle.Count -eq [int]$visible) "hint visibility $variant / $id"
-        if ($visible) {
-            $next = if ($id -lt 10) { $id+10 } else { $id-10 }
-            Assert-Check ($toggle[0].Contains("ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=$next)")) "hint action $id"
-        }
-    }
+    foreach ($match in [regex]::Matches($section.OuterXml, '73819\d{3}')) { [void]$refs.Add([int]$match.Value) }
 }
+foreach ($id in 73819398..73819405) { [void]$refs.Add($id) }
 foreach ($lang in 'INT','DEU','ESN','FRA','ITA','JPN','POL','RUS') {
     $buffer = [IO.MemoryStream]::new($release.Dlc["$cooked/${folder}_$lang.tlk"])
     $tlk = [LegendaryExplorerCore.TLK.ME2ME3.ME2ME3TalkFile]::new($buffer, $lang)

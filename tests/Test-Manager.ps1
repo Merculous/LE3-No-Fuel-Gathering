@@ -8,7 +8,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . "$PSScriptRoot/Read-Release.ps1"
-if (!$Archive) { $Archive = & "$PSScriptRoot/../tools/Build.ps1" }
+$stage = & "$PSScriptRoot/../tools/Build.ps1"
+if (!$Archive) { $Archive = $stage }
 $release = Read-Release $Archive
 $root = Join-Path $PSScriptRoot "../.work/manager-$([guid]::NewGuid().ToString('N'))"
 $Manager = (Resolve-Path $Manager).Path
@@ -16,35 +17,24 @@ foreach ($mode in $release.Modes.Keys) {
     $work = Join-Path $root $mode
     $dir = [IO.Directory]::CreateDirectory((Join-Path $work 'MergeMods')).FullName
     [IO.File]::WriteAllText((Join-Path $work 'moddesc.ini'), $release.Descriptor)
-    $manifest = $release.Modes[$mode]
-    $scripts = @{}
-    foreach ($change in $manifest.files[0].changes) {
-        $name = $change.scriptupdate.scriptfilename
-        if ($name -cnotin 'Initialize.uc','ObjectVisited.uc') { throw "Unexpected script $name" }
-        $scripts[$change.entryname] = $change.scriptupdate.scripttext
-        [IO.File]::WriteAllText((Join-Path $dir $name), $change.scriptupdate.scripttext)
-        $change.scriptupdate.PSObject.Properties.Remove('scripttext')
+    $source = Join-Path $PSScriptRoot "../.work/compiler/$mode"
+    foreach ($file in Get-ChildItem -LiteralPath $source -File | Where-Object Extension -eq '.uc') {
+        Copy-Item -LiteralPath $file.FullName -Destination $dir
     }
     $inputPath = Join-Path $dir "$mode.json"
     $resultPath = Join-Path $dir "$mode.m3m"
-    [IO.File]::WriteAllText($inputPath, ($manifest | ConvertTo-Json -Depth 10))
+    Copy-Item -LiteralPath (Join-Path $source "$mode.json") -Destination $inputPath
     Start-Process -FilePath $Manager -WindowStyle Hidden -ArgumentList @(
-        '--compilemergemod', ('"' + $inputPath + '"'), '--featurelevel', '8.1'
+        '--compilemergemod', ('"' + $inputPath + '"'), '--featurelevel', '9.0'
     )
     $timer = [Diagnostics.Stopwatch]::StartNew()
     while (!(Test-Path $resultPath) -and $timer.Elapsed.TotalSeconds -lt 75) {
         Start-Sleep -Milliseconds 500
     }
     if (!(Test-Path $resultPath)) { throw "M3 did not return $resultPath. Check the Mod Manager window and log." }
-    $parsed = Read-Merge ([IO.File]::ReadAllBytes($resultPath))
-    if ($parsed.game -ne 'LE3' -or $parsed.files.Count -ne 1 -or
-        $parsed.files[0].filename -ne 'SFXGame.pcc' -or $parsed.files[0].changes.Count -ne 2) {
-        throw "M3 returned unexpected targets for $mode"
+    $compiled = [IO.File]::ReadAllBytes($resultPath)
+    if (![Linq.Enumerable]::SequenceEqual[byte]($compiled, $release.Files["MergeMods/$mode.m3m"])) {
+        throw "Desktop compiler disagrees with the packaged merge for $mode"
     }
-    foreach ($change in $parsed.files[0].changes) {
-        if ($change.scriptupdate.scripttext -cne $scripts[$change.entryname]) {
-            throw "M3 returned different script text for $mode"
-        }
-    }
-    Write-Host "PASS $mode - M3 compiler agreed on both scripts and targets"
+    Write-Host "PASS $mode - M3 desktop compiler reproduced the complete merge"
 }

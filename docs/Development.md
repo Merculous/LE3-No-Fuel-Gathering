@@ -16,11 +16,10 @@ For loose files, run `& $pwsh -NoProfile -File tools\Build.ps1`. It prints the v
 
 ## Deploy the player archive
 
-Use a fresh PowerShell process and substitute your LE3 path. This step requires a local copy of LE3 for validation. It leaves the game and your mod library untouched.
+Use a fresh PowerShell process. The default uses M3's empty test target so it works without a game installation. Pass `-Game` with the LE3 directory to validate against a local installation. Neither option installs the mod.
 
 ```powershell
-$game = 'D:\EA\Mass Effect Legendary Edition\Game\ME3'
-& $pwsh -NoProfile -NonInteractive -STA -File tools\Deploy.ps1 -Game $game
+& $pwsh -NoProfile -NonInteractive -STA -File tools\Deploy.ps1
 ```
 
 [Deploy.ps1](../tools/Deploy.ps1) runs Mod Manager's preflight checks, [deployment worker](https://github.com/ME3Tweaks/ME3TweaksModManager/blob/9.2.2.138/MassEffectModManagerCore/modmanager/usercontrols/ArchiveDeploymentPanel.xaml.cs) and archive validation. M3 may highlight its working file in Explorer. Use the verified `.7z` and SHA-256 file in `dist` after all checks pass. Keep the 7z intact. Mod Manager needs independent access to `moddesc.ini` and the merge files. A conventional ZIP fails this check.
@@ -29,7 +28,7 @@ $game = 'D:\EA\Mass Effect Legendary Edition\Game\ME3'
 
 For a manual [Mod Manager deployment](https://me3tweaks.com/guides/creating_dlc_mods), copy the staged folder into M3's LE3 mod library, refresh the library and use **Mod Utils → Developer Options → Deploy mod**. Validate the resulting 7z with `tests\Test.ps1 -Archive` as described in the [checklist](Testing.md).
 
-Run `& $pwsh -NoProfile -File tools\Source.ps1` from the same clean commit for the matching source ZIP and checksum. Hosted CI has no LE3 installation and publishes only the source bundle.
+Run `& $pwsh -NoProfile -File tools\Source.ps1` from the same clean commit for the matching source ZIP and checksum. For a game-specific bytecode check, run `tests\Test-Game.ps1` as described in the [checklist](Testing.md).
 
 ## Runtime
 
@@ -50,7 +49,7 @@ The active `BioD_Nor_203aGalaxyMap.pcc` provides clusters, systems and planets. 
 * EGM and Spectre use `SFXGalaxyMapFuelDepotDestroyable` for both working and destroyed stations. Their `CanBeSystemScanned()` implementation checks destruction and usability. Test that predicate before touching any uncollected depot. Unknown classes are ignored.
 * Automatic collection sets the missing system-scan flag and the visited flag, and removes an existing scan marker. It bypasses the wreck's visit event, which would call `AwardFuel()`. Already visited sites are unchanged.
 * Reveal sets the scan flag only. Markers appear in the current system or as LE3 builds them upon entry. Manual makes no discovery writes. Normal pickup still uses the game's reward logic.
-* When enabled, a single mini notification reports the remaining and total wrecks in the current system and cluster. Visited wrecks count toward the total. Unvisited stations count only if they can be scanned. No notification is requested if the cluster has none left.
+* In Manual and Reveal, an enabled hint reports the remaining and total wrecks in the current system and cluster. Visited wrecks count toward the total. Unvisited stations count only if they can be scanned. An empty cluster suppresses the hint.
 
 ### Source map
 
@@ -61,24 +60,38 @@ The active `BioD_Nor_203aGalaxyMap.pcc` provides clusters, systems and planets. 
 | Hooks | [Initialize.uc](../src/Initialize.uc), [ObjectVisited.uc](../src/ObjectVisited.uc) |
 | Scope and settings | [Mode.uc](../src/Mode.uc), [Open.uc](../src/Open.uc), [Arrival.uc](../src/Arrival.uc) |
 | Eligibility, state changes and hints | [Wrecks.uc](../src/Wrecks.uc), [Reveal.uc](../src/Reveal.uc), [Hints.uc](../src/Hints.uc) |
-| Menu, hint switches and strings | [BioUI.xml](../src/BioUI.xml), [ManualDefault.xml](../src/ManualDefault.xml), [strings.json](../src/strings.json) |
+| Welcome and automatic counts | [Welcome.uc](../src/Welcome.uc), [Collected.uc](../src/Collected.uc) |
+| Menu, sliders and strings | [BioUI.xml](../src/BioUI.xml), [Option.uc](../src/Option.uc), [strings.json](../src/strings.json) |
 
-[Build.ps1](../tools/Build.ps1) inserts the snippets into the hooks and moves their local declarations to the start of each function. M3M v1 stores the resulting text as JSON in a length-prefixed UTF-16LE string with no embedded assets. Restore omits the mod snippets and reinstates equivalent game behavior. No ASI, injected executable or replacement PCC is distributed.
+[Build.ps1](../tools/Build.ps1) assembles both map hooks and creates two new subclasses of `SFXGUI_OptionsObject` from [Option.uc](../src/Option.uc). [Compile.ps1](../tools/Compile.ps1) calls [M3’s manifest compiler](https://github.com/ME3Tweaks/ME3TweaksModManager/blob/9.2.2.138/MassEffectModManagerCore/modmanager/objects/mod/merge/MergeModLoader.cs) to compile six M3M v2 files. This format requires Mod Manager 9.0 or later. The only embedded assets are the generated UnrealScript sources. M3 compiles the final bytecode against each player's game on installation. Restore reinstates normal map behavior and removes the menu references. Unused class definitions can remain until a clean restore. No ASI, executable or PCC is distributed.
 
-[Menu.ps1](../tools/Menu.ps1) generates a single-player configuration DLC with no save dependency. It writes the mount, config and eight localized talk tables with English fallback text. The [Community Patch menu](https://www.nexusmods.com/masseffectlegendaryedition/articles/50) is extended with an expandable group of choices. A hidden installer check for `DLC_MOD_LE3Patch` controls Manual and Reveal. The [M3 alternates](https://github.com/ME3Tweaks/ME3TweaksModManager/blob/staticfiles/documentation/alternates.md) select a config with the default hint switch for those two modes. Restore selects an empty config.
+[Menu.ps1](../tools/Menu.ps1) generates a single-player DLC with no save dependency, three configuration variants and eight talk tables with English text. The `DLC_MOD_LE3Patch` installer check controls Manual and Reveal. The optional [Persistent Settings](https://www.nexusmods.com/masseffectlegendaryedition/mods/1705) component contributes a Field of View page. When installed, the `WithFov` alternate removes that exact page entry and adds it back with the two extra slots. The original Field of View handler stays untouched. Without that component the mod registers a standalone page. Restore uses an empty configuration.
+
+Both controls are specific to a loaded save. Settings apply when the options menu saves, then the map reads the current selection when it opens. No profile field is used. Other mods changing this same page or using the same content option slots may conflict.
 
 ### Save data and identifiers
 
 | Identifier | Use |
 | --- | --- |
-| `DLC_MOD_NoFuelGathering`, mount 19374 | Menu DLC. Mount flag 8 loads it in single player. |
-| TLK 73819370–73819391 | Mod name, language metadata and menu text |
-| Plot bool 54873 | Show or hide this mod's list of choices |
-| Plot int 54874 | Per-save selection. 0 follows the installer, 1 clears the galaxy, 2 clears after travel, 3 includes the starting system, 4 reveals and 5 keeps normal scanning. |
-| Values 10, 14, 15 | Hints off for the installer default, Reveal and Manual respectively. Switching back to the corresponding base choice enables them again. |
+| `DLC_MOD_NoFuelGathering`, mount 19374 | Single-player settings DLC |
+| TLK 73819370–73819373 and 73819380–73819389 and 73819392–73819405 | Mod name, metadata, choices and descriptions |
+| `OPTION_CONTENT_2` and `OPTION_CONTENT_3` | Fuel gathering and Fuel notifications. The optional FOV entry uses slot 1. |
+| Plot int 54874 | 0 follows the installer, 1 clears all systems, 2 clears after travel, 3 includes the starting system, 4 reveals and 5 keeps normal scanning. |
+| Values 10–15 | Same modes with notifications off. Existing 0.1.1 values 10, 14 and 15 remain valid. |
+| Plot bool 54875 | Marks the welcome as shown. Set only after requesting the first notification. The old 54873 menu flag is unused. |
 
-IDs are provisional until checked against current community allocations. No setting is written to the player profile. The game saves visits and scan flags independently of the mode choice. Changing the default or returning to manual play cannot undo a saved visit.
+The welcome counts available wrecks before collection. On that first open, even the travel and manual modes inspect the unlocked galaxy for counts, with writes restricted to the selected scope. Subsequent opens still use current map objects. The welcome flag never guards a collection or discovery pass. Later automatic messages count confirmed transitions to visited and suppress zero. A manual hint is included in the welcome when applicable.
+
+IDs are provisional until checked against current community allocations. Visits and scan flags persist independently of the mode choice.
+
+## Continuous integration and releases
+
+[GitHub Actions](../.github/workflows/ci.yml) runs on branch pushes, pull requests and manual dispatch. The Windows job compiles the merges, configuration and talk tables, runs the tests, deploys with M3 and compares all unpacked files to a fresh build. It uploads a player 7z, a Git source ZIP and two SHA-256 files as one workflow artifact. Extract that outer artifact before importing the player 7z.
+
+Only a successful build of a push to this repository’s `main` branch can start the write-enabled release job. [Publish.ps1](../tools/Publish.ps1) checks the source commit and checksums. It uploads commit-specific filenames, moves the `preview` tag forward, verifies remote digests, then retires previous preview assets. Pull requests have read-only permissions. The [rolling prerelease](https://github.com/Merculous/LE3-No-Fuel-Gathering/releases/tag/preview) is separate from a stable release.
+
+Run `tools\Publish.ps1` without switches to verify the local packages. The explicit `-Publish` switch is for maintainers publishing a checked and pushed main commit. It needs a GitHub CLI login with release permissions and updates the public preview.
 
 ## References
 
-Start with the [Legendary Explorer getting-started guide](https://github.com/ME3Tweaks/LegendaryExplorer/wiki/Legendary-Edition-Modding%3A-Getting-Started). Refer to the [M3 descriptor reference](https://github.com/ME3Tweaks/ME3TweaksModManager/blob/staticfiles/documentation/moddesc.ini.md) when changing the installer and the [M3 merge reader](https://github.com/ME3Tweaks/ME3TweaksModManager/blob/1c98d93e410c589cf48624e7e13aec02079d3bcd/MassEffectModManagerCore/modmanager/objects/mod/merge/v1/MergeMod1.cs) when changing the encoder. Gameplay details above were checked against local LE3 exports.
+Start with the [Legendary Explorer getting-started guide](https://github.com/ME3Tweaks/LegendaryExplorer/wiki/Legendary-Edition-Modding%3A-Getting-Started). Refer to the [M3 descriptor reference](https://github.com/ME3Tweaks/ME3TweaksModManager/blob/staticfiles/documentation/moddesc.ini.md) when changing the installer and the [M3 merge reader](https://github.com/ME3Tweaks/ME3TweaksModManager/blob/9.2.2.138/MassEffectModManagerCore/modmanager/objects/mod/merge/v1/MergeMod1.cs) when changing the merge format. Gameplay details above were checked against local LE3 exports.

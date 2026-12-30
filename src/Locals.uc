@@ -7,3 +7,9 @@
     local SFXSystem target;
     local BioPlanet site;
     local array<SFXSystem> targets;
+    local bool welcoming;
+    local int unlockedCount;
+    local int remainingCount;
+    local int gatheredCount;
+    local int revealedCount;
+    local string welcomeCounts;

@@ -12,13 +12,9 @@ function Get-MenuAlternates {
     # A hidden DLC test controls both manual options. A single dependency per
     # alternate also avoids the old M3 behavior for multi-key conditions.
     $items = @('(Condition=COND_DLC_PRESENT,ConditionalDLC=DLC_MOD_LE3Patch,ModOperation=OP_NOTHING,OptionKey=NFGPatch,Hidden=True,FriendlyName="LE3 Community Patch",Description="Provides Mod Settings for fuel hints and mode changes.")')
-    foreach ($mode in 'Manual','Reveal','Restore') {
-        $dir = if ($mode -eq 'Restore') { 'Restore' } else { 'Hints' }
-        $items += '(Condition=COND_MANUAL,ModOperation=OP_ADD_FOLDERFILES_TO_CUSTOMDLC,OptionKey=NFGMenu' + $mode +
-            ',ModAltDLC=' + $dir + ',ModDestDLC=DLC_MOD_NoFuelGathering/CookedPCConsole,Hidden=True,' +
-            'FriendlyName="Fuel settings for ' + $mode + '",Description="Use the matching menu configuration.",' +
-            'DependsOnKeys="+NFG' + $mode + '",DependsOnMetAction=ACTION_DISALLOW_SELECT_CHECKED,DependsOnNotMetAction=ACTION_DISALLOW_SELECT)'
-    }
+    # The Patch's optional FOV page is a single array entry. Keep its original option.
+    $items += '(Condition=COND_DLC_PRESENT,ConditionalDLC=DLC_MOD_PersistentSettings,ModOperation=OP_ADD_FOLDERFILES_TO_CUSTOMDLC,OptionKey=NFGWithFov,ModAltDLC=WithFov,ModDestDLC=DLC_MOD_NoFuelGathering/CookedPCConsole,Hidden=True,FriendlyName="Preserve Field of View",Description="Add the controls alongside Field of View.")'
+    $items += '(Condition=COND_MANUAL,ModOperation=OP_ADD_FOLDERFILES_TO_CUSTOMDLC,OptionKey=NFGMenuRestore,ModAltDLC=Restore,ModDestDLC=DLC_MOD_NoFuelGathering/CookedPCConsole,Hidden=True,FriendlyName="Remove menu",Description="Remove the fuel options.",DependsOnKeys="+NFGRestore",DependsOnMetAction=ACTION_DISALLOW_SELECT_CHECKED,DependsOnNotMetAction=ACTION_DISALLOW_SELECT)'
     '(' + ($items -join ',') + ')'
 }
 
@@ -35,16 +31,15 @@ function Add-MenuFiles($entries, $options) {
     $entries["$cooked/Mount.dlc"] = $stream.ToArray()
     $stream.Dispose()
 
-    # The default-mode hint switch appears only if Manual or Reveal was installed.
-    # Explicit per-save overrides have their own switches in both configurations.
     $files = [Collections.Generic.Dictionary[string,string]]::new()
     $menu = Read-Source 'BioUI.xml'
-    $placeholder = '        <!-- @manual-default -->'
-    $files.Add('BioUI.xml', $menu.Replace($placeholder, (Read-Source 'ManualDefault.xml')))
+    $withFov = '<Property name="optionpages"><Value type="4">(label=3402311, story=3402312, options=(OPTION_CONTENT_1) )</Value><Value type="3">(label=3402311, story=3402312, options=(OPTION_CONTENT_1,OPTION_CONTENT_2,OPTION_CONTENT_3))</Value></Property>'
+    $standalone = '<Property name="optionpages" type="3">(label=73819392,story=73819393,options=(OPTION_CONTENT_2,OPTION_CONTENT_3))</Property>'
+    $files.Add('BioUI.xml', $menu.Replace('@PAGE@', $withFov))
     $stream = [LegendaryExplorerCore.Coalesced.CoalescedConverter]::CompileFromMemory($files)
-    $entries["Hints/Default_$folder.bin"] = $stream.ToArray()
+    $entries["WithFov/Default_$folder.bin"] = $stream.ToArray()
     $stream.Dispose()
-    $files['BioUI.xml'] = $menu.Replace($placeholder, '')
+    $files['BioUI.xml'] = $menu.Replace('@PAGE@', $standalone)
     $stream = [LegendaryExplorerCore.Coalesced.CoalescedConverter]::CompileFromMemory($files)
     $entries["$cooked/Default_$folder.bin"] = $stream.ToArray()
     $stream.Dispose()

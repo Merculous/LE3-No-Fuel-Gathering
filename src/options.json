@@ -3,7 +3,7 @@
     "id": "Galaxy",
     "value": 1,
     "label": "All systems on map open",
-    "description": "Silently mark every available fuel wreck as collected when you open the galaxy map.",
+    "description": "Mark every available fuel wreck as collected when you open the galaxy map.",
     "default": true
   },
   {
@@ -24,14 +24,14 @@
     "id": "Reveal",
     "value": 4,
     "label": "Reveal wrecks for manual pickup",
-    "description": "Show fuel markers without scanning. Pick up fuel yourself. Optional counts in Mod Settings.",
+    "description": "Show fuel markers without scanning. Pick up fuel yourself. Optional counts in Options.",
     "default": false
   },
   {
     "id": "Manual",
     "value": 5,
     "label": "Manual scanning and pickup",
-    "description": "Find and collect wrecks yourself. Turn fuel counts on or off in Mod Settings.",
+    "description": "Find and collect wrecks yourself. Turn fuel counts on or off in Options.",
     "default": false
   },
   {

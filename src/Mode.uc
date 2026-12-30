@@ -1,10 +1,10 @@
-    // The installer is the fallback for a fresh save. 10, 14 and 15 mute hints.
+    // The installer is the fallback for a fresh save. Adding 10 mutes counts and hints.
     world = BioWorldInfo(Class'Engine'.static.GetCurrentWorldInfo());
     if (world != None && world.GetGlobalVariables() != None)
     {
         choice = world.GetGlobalVariables().GetInt(54874);
         mode = choice;
-        if (choice == 10 || choice == 14 || choice == 15)
+        if (choice >= 10 && choice <= 15)
         {
             mode = choice - 10;
         }

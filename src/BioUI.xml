@@ -1,21 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CoalesceAsset id="BioUI" name="bioui.ini" source="..\..\biogame\config\bioui.ini">
   <Sections>
-    <Section name="sfxgamecontent.sfxguidata_modsettings_root">
-      <Property name="modsettingitemarray">
-        <Value type="3">(DisplayPlotBool=-54873,ApplySettingBools[0]=54873,SkipConfirmationDialog=True,ChoiceEntry=(srChoiceName=73819370,srChoiceDescription=73819378))</Value>
-        <Value type="3">(DisplayPlotBool=54873,ApplySettingBools[0]=-54873,SkipConfirmationDialog=True,ChoiceEntry=(srChoiceName=73819379,srChoiceDescription=73819378))</Value>
-        <Value type="3">(DisplayPlotBool=54873,ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=1),ApplySettingBools[0]=-54873,ChoiceEntry=(srChoiceName=73819380,srChoiceDescription=73819381))</Value>
-        <Value type="3">(DisplayPlotBool=54873,ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=2),ApplySettingBools[0]=-54873,ChoiceEntry=(srChoiceName=73819382,srChoiceDescription=73819383))</Value>
-        <Value type="3">(DisplayPlotBool=54873,ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=3),ApplySettingBools[0]=-54873,ChoiceEntry=(srChoiceName=73819384,srChoiceDescription=73819385))</Value>
-        <Value type="3">(DisplayPlotBool=54873,ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=4),ApplySettingBools[0]=-54873,ChoiceEntry=(srChoiceName=73819386,srChoiceDescription=73819387))</Value>
-        <Value type="3">(DisplayPlotBool=54873,ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=5),ApplySettingBools[0]=-54873,ChoiceEntry=(srChoiceName=73819388,srChoiceDescription=73819389))</Value>
-        <Value type="3">(DisplayPlotBool=54873,ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=0),ApplySettingBools[0]=-54873,ChoiceEntry=(srChoiceName=73819390,srChoiceDescription=73819391))</Value>
-        <Value type="3">(DisplayPlotInt=(PlotIntId=54874,PlotIntValue=4),ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=14),ChoiceEntry=(srChoiceName=73819375,srChoiceDescription=73819377))</Value>
-        <Value type="3">(DisplayPlotInt=(PlotIntId=54874,PlotIntValue=14),ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=4),ChoiceEntry=(srChoiceName=73819374,srChoiceDescription=73819376))</Value>
-        <Value type="3">(DisplayPlotInt=(PlotIntId=54874,PlotIntValue=5),ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=15),ChoiceEntry=(srChoiceName=73819375,srChoiceDescription=73819377))</Value>
-        <Value type="3">(DisplayPlotInt=(PlotIntId=54874,PlotIntValue=15),ApplySettingInts[0]=(PlotIntId=54874,PlotIntValue=5),ChoiceEntry=(srChoiceName=73819374,srChoiceDescription=73819376))</Value>
-        <!-- @manual-default -->
+    <Section name="sfxgame.biosfhandler_options">
+      @PAGE@
+      <Property name="textslideroptions">
+        <Value type="3">(id=OPTION_CONTENT_2,label=73819394,story=73819395,defaultVal=0,UClass="SFXGame.NFG_FuelMode")</Value>
+        <Value type="3">(id=OPTION_CONTENT_3,label=73819396,story=73819397,defaultVal=0,UClass="SFXGame.NFG_FuelHints")</Value>
       </Property>
     </Section>
   </Sections>

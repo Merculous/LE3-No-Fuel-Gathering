@@ -1,14 +1,10 @@
 #requires -Version 7.6
 # Run in a fresh Windows pwsh process. Never install anything or launch the game.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Game)
+param([string]$Game)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = Split-Path $PSScriptRoot
-$gameDir = (Resolve-Path -LiteralPath $Game).Path
-if (!(Test-Path -LiteralPath "$gameDir/Binaries/Win64/MassEffect3.exe")) {
-    throw 'Pass the Legendary Edition Game\ME3 directory.'
-}
 $pwsh = Join-Path $PSHOME 'pwsh.exe'
 $stage = & $pwsh -NoProfile -NonInteractive -File "$PSScriptRoot/Build.ps1"
 if ($LASTEXITCODE) { throw 'Could not stage mod' }
@@ -23,12 +19,22 @@ if (!$mod.ValidMod) { throw "Mod Manager rejected the staged mod. $($mod.LoadFai
 if (![ME3TweaksModManager.modmanager.deployment.ArchiveDeployment]::CanDeployMod($mod)) {
     throw 'M3 cannot deploy this mod in the current environment. Check the LE3 backup in Mod Manager.'
 }
-[LegendaryExplorerCore.Compression.OodleHelper]::LoadOodleDll("$gameDir\Binaries\Win64\oo2core_8_win64.dll")
-[LegendaryExplorerCore.LegendaryExplorerCoreLib]::InitLib([Threading.Tasks.TaskScheduler]::Default, $null, $null, @('LE3'), $false)
-[LegendaryExplorerCore.GameFilesystem.LE3Directory]::DefaultGamePath = $gameDir
-$target = [ME3TweaksCoreWPF.Targets.GameTargetWPF]::new($gameId, $gameDir, $false, $false, $false, $false)
-$reason = $target.ValidateTarget($false)
-if (!$target.IsValid) { throw "M3 cannot validate the game target. $reason" }
+if ($Game) {
+    $gameDir = (Resolve-Path -LiteralPath $Game).Path
+    if (!(Test-Path -LiteralPath "$gameDir/Binaries/Win64/MassEffect3.exe")) { throw 'Expected the LE3 game directory' }
+    [LegendaryExplorerCore.Compression.OodleHelper]::LoadOodleDll("$gameDir\Binaries\Win64\oo2core_8_win64.dll")
+    [LegendaryExplorerCore.LegendaryExplorerCoreLib]::InitLib([Threading.Tasks.TaskScheduler]::Default, $null, $null, @('LE3'), $false)
+    [LegendaryExplorerCore.GameFilesystem.LE3Directory]::DefaultGamePath = $gameDir
+    $target = [ME3TweaksCoreWPF.Targets.GameTargetWPF]::new($gameId, $gameDir, $false, $false, $false, $false)
+    $reason = $target.ValidateTarget($false)
+    if (!$target.IsValid) { throw "M3 cannot validate the game target. $reason" }
+} else {
+    # All assets here are script merges, TLKs and configuration. M3's checks
+    # can run on an empty test target. Actual game bytecode needs Test-Game.ps1.
+    Write-Host 'M3 offline validation using an empty test target'
+    $empty = [IO.Directory]::CreateDirectory((Join-Path $root ".work/empty-$([guid]::NewGuid())")).FullName
+    $target = [ME3TweaksCoreWPF.Targets.GameTargetWPF]::new($gameId, $empty, $false, $false, $true, $true)
+}
 $panel = [ME3TweaksModManager.modmanager.usercontrols.ArchiveDeploymentPanel]::new($mod)
 $validation = [ME3TweaksModManager.modmanager.objects.deployment.DeploymentValidationTarget]::new(
     $panel, $gameId, [ME3TweaksCoreWPF.Targets.GameTargetWPF[]]@($target))

@@ -3,7 +3,12 @@
     {
         here = oGalaxyCam.m_pCurrentSystem;
     }
-    if ((mode == 1 || mode == 4) && oGalaxyCam.m_pGalaxyMap != None)
+    // A first open in any active mode needs counts across the unlocked map.
+    if (mode >= 1 && mode <= 5 && oGalaxyCam.m_pGalaxyMap != None)
+    {
+        welcoming = !world.GetGlobalVariables().GetBool(54875);
+    }
+    if ((welcoming || mode == 1 || mode == 4) && oGalaxyCam.m_pGalaxyMap != None)
     {
         foreach oGalaxyCam.m_pGalaxyMap.Clusters(region)
         {

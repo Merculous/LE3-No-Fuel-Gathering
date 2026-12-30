@@ -8,7 +8,7 @@ Set-StrictMode -Version Latest
 Import-ModManager
 
 # Ask M3 to plan file destinations without invoking an installer or opening LE3.
-function Test-FilePlan($mod, $target, $choice) {
+function Test-FilePlan($mod, $target, $choice, $fov) {
     $id = $choice.OptionKey.Substring(3)
     if ($choice.Operation -ne 'OP_APPLY_MERGEMODS' -or $choice.MergeMods.Count -ne 1 -or
         $choice.MergeMods[0].MergeModFilename -cne "$id.m3m") { throw "Wrong merge for $id" }
@@ -31,7 +31,7 @@ function Test-FilePlan($mod, $target, $choice) {
     $files = $mapping.GetType().GetProperty('FileMapping', $flags).GetValue($mapping)
     $cooked = 'DLC_MOD_NoFuelGathering\CookedPCConsole'
     $config = 'Default_DLC_MOD_NoFuelGathering.bin'
-    $source = if ($id -in 'Reveal','Manual') { 'Hints' } elseif ($id -eq 'Restore') { 'Restore' } else { $cooked }
+    $source = if ($id -eq 'Restore') { 'Restore' } elseif ($fov) { 'WithFov' } else { $cooked }
     if ($files.Count -ne 10 -or $files["$cooked\$config"].FilePath -cne "$source\$config") {
         throw "M3 planned the wrong configuration for $id"
     }
@@ -49,8 +49,12 @@ function Test-Choices($mod) {
     }
     $installed = [LegendaryExplorerCore.Misc.CaseInsensitiveDictionary[ME3TweaksCore.GameFilesystem.MetaCMM]]::new()
     $update = $options[0].GetType().BaseType.GetMethod('UpdateSelectability', [Reflection.BindingFlags]'Instance,NonPublic')
-    foreach ($patch in $false,$true) {
+    foreach ($variant in 0..3) {
+        $installed.Clear()
+        $patch = ($variant -band 1) -ne 0
+        $fov = ($variant -band 2) -ne 0
         if ($patch) { $installed.Add('DLC_MOD_LE3Patch', [ME3TweaksCore.GameFilesystem.MetaCMM]::new()) }
+        if ($fov) { $installed.Add('DLC_MOD_PersistentSettings', [ME3TweaksCore.GameFilesystem.MetaCMM]::new()) }
         foreach ($opt in $options) { $opt.SetupInitialSelection($null, $mod, $installed) }
         foreach ($opt in $options) { [void]$update.Invoke($opt, @($options, $mod, $null)) }
         $selected = @($visible | Where-Object UIIsSelected)
@@ -67,7 +71,7 @@ function Test-Choices($mod) {
                     throw "M3 selected an incorrect menu for $key"
                 }
             }
-            Test-FilePlan $mod $target $choice
+            Test-FilePlan $mod $target $choice $fov
         }
     }
     Write-Host 'PASS Mod Manager parsed the installer, default, Community Patch dependencies and hidden menu choices'

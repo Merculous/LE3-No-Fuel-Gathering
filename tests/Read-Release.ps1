@@ -1,18 +1,4 @@
 # Read the bytes a player receives. Both CI and the local LE3 check use this reader.
-function Read-Merge([byte[]]$bytes) {
-    if ($bytes.Length -lt 15 -or [Text.Encoding]::ASCII.GetString($bytes, 0, 4) -cne 'M3MM' -or $bytes[4] -ne 1) {
-        throw 'Expected a version 1 M3M file'
-    }
-    $units = -[long][BitConverter]::ToInt32($bytes, 5)
-    if ($units -lt 2 -or $bytes.Length -ne 13 + 2 * $units -or
-        [BitConverter]::ToInt16($bytes, $bytes.Length - 6) -ne 0 -or
-        [BitConverter]::ToInt32($bytes, $bytes.Length - 4) -ne 0) {
-        throw 'Invalid FString length, terminator, trailing data or embedded asset count'
-    }
-    $encoding = [Text.UnicodeEncoding]::new($false, $false, $true)
-    $encoding.GetString($bytes, 9, ($units - 1) * 2) | ConvertFrom-Json
-}
-
 function Read-ModFiles([string]$path) {
     $files = [ordered]@{}
     $path = (Resolve-Path -LiteralPath $path).Path
@@ -45,7 +31,10 @@ function Read-ModFiles([string]$path) {
 
 function Read-Release([string]$path) {
     $files = Read-ModFiles $path
+    $json = & "$PSHOME/pwsh.exe" -NoProfile -NonInteractive -STA -File "$PSScriptRoot/Read-Merges.ps1" -Path $path
+    if ($LASTEXITCODE) { throw 'Mod Manager could not decode the compiled merges' }
     $modes = [ordered]@{}
+    foreach ($prop in ($json | ConvertFrom-Json).PSObject.Properties) { $modes[$prop.Name] = $prop.Value }
     $dlc = [ordered]@{}
     $descriptor = $null
     $license = $null
@@ -56,8 +45,8 @@ function Read-Release([string]$path) {
         } elseif ($name -ceq 'LICENSE.txt') {
             $license = [Text.Encoding]::UTF8.GetString($data)
         } elseif ($name -cmatch '^MergeMods/([A-Za-z]+)\.m3m$') {
-            $modes[$Matches[1]] = Read-Merge $data
-        } elseif ($name -cmatch '^((Hints|Restore)/Default_DLC_MOD_NoFuelGathering\.bin|DLC_MOD_NoFuelGathering/CookedPCConsole/(Mount\.dlc|Default_DLC_MOD_NoFuelGathering\.bin|DLC_MOD_NoFuelGathering_[A-Z]{3}\.tlk))$') {
+            if (!$modes.Contains($Matches[1])) { throw "Unreadable merge $name" }
+        } elseif ($name -cmatch '^((WithFov|Restore)/Default_DLC_MOD_NoFuelGathering\.bin|DLC_MOD_NoFuelGathering/CookedPCConsole/(Mount\.dlc|Default_DLC_MOD_NoFuelGathering\.bin|DLC_MOD_NoFuelGathering_[A-Z]{3}\.tlk))$') {
             $dlc[$name] = $data
         } else {
             throw "Unexpected file $name"

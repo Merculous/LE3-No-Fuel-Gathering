@@ -15,18 +15,35 @@ function ConvertTo-TestFunction([string]$code) {
     $code.Replace('Super.', 'base.').Replace('.AddItem(', '.Add(').Replace(' $ ', ' + ')
 }
 
+function ConvertTo-TestSlider([string]$code) {
+    $code = $code -creplace 'class (\w+) extends SFXGUI_OptionsObject within BioSFHandler_Options;', 'public class $1 : SliderBase {'
+    $code = $code -creplace '(?s)defaultproperties.*$', '}'
+    $code = $code.Replace('var ', 'private ').Replace('private function ', 'private ').Replace('public event function ', 'public ')
+    $code = $code -creplace 'public (ApplyOptionValue|ConstructTextSliderOption|ResetToDefault|SaveOption)\(', 'public void $1('
+    $code = $code.Replace('out BioSFHandler_', 'BioSFHandler_').Replace('Option.Values.Length = 0;', 'Option.Values.Clear();')
+    $code = $code.Replace('int(Outer.GuiMode)', 'Outer.GuiMode').Replace('int(Saved >= 10)', '(Saved >= 10 ? 1 : 0)')
+    $code = $code.Replace('stringref(', '(').Replace('local BioSFHandler_Options.OptionText Entry;', 'BioSFHandler_Options.OptionText Entry = default;')
+    ConvertTo-TestFunction $code
+}
+
 function Test-Behavior($release) {
     $mock = Get-Content -LiteralPath "$PSScriptRoot/Mock.cs" -Raw
     $sources = foreach ($mode in $release.Modes.Keys) {
         $changes = $release.Modes[$mode].files[0].changes
         $open = ConvertTo-TestFunction $changes[0].scriptupdate.scripttext
         $arrival = ConvertTo-TestFunction $changes[1].scriptupdate.scripttext
-        $mock.Replace('@MODE@', $mode).Replace('// @open', $open).Replace('// @arrival', $arrival)
+        $body = $mock.Replace('@MODE@', $mode).Replace('// @open', $open).Replace('// @arrival', $arrival)
+        if ($mode -ne 'Restore') {
+            $sliders = foreach ($change in $changes[2..3]) { ConvertTo-TestSlider $change.classupdate.scripttext }
+            $checks = Get-Content "$PSScriptRoot/SliderCases.cs" -Raw
+            $body = $body.Replace('// @sliders', ($sliders -join [Environment]::NewLine)).Replace('// @sliderTests', $checks)
+        }
+        $body
     }
-    Add-Type -TypeDefinition ($sources -join "`n") -CompilerOptions '/nowarn:0219'
+    Add-Type -TypeDefinition ($sources -join "`n") -CompilerOptions '/nowarn:0219,0162'
     foreach ($mode in $release.Modes.Keys) {
         $cases = "NFG_$mode.Cases" -as [type]
         $cases::Run()
-        Write-Host "PASS $mode - simulated map open, travel, return, visibility, unlocks and hints"
+        Write-Host "PASS $mode - simulated settings, welcome, map opens, travel, unlocks and hints"
     }
 }

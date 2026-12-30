@@ -12,7 +12,7 @@ $paths = @((Join-Path $cooked $filename)) + @(Get-ChildItem "$dlc/DLC_*/CookedPC
 $types = @('SFXGalaxyMapDestroyedFuelDepot', 'SFXGalaxyMapFuelDepotDestroyable')
 $labels = @{}
 $menuName = 'DLC_MOD_NoFuelGathering'
-$plotId = 54873
+$plotId = 54875
 if ([LegendaryExplorerCore.PlotDatabase.PlotDatabases]::FindPlotBoolByID($plotId, 'LE3')) {
     throw "Plot bool $plotId is already in the plot database"
 }
@@ -23,13 +23,26 @@ foreach ($mountFile in Get-ChildItem "$dlc/DLC_*/CookedPCConsole/Mount.dlc") {
     if ($mountFile.Directory.Parent.Name -eq $menuName) { continue }
     $mount = [LegendaryExplorerCore.GameFilesystem.MountFile]::new($mountFile.FullName)
     if ($mount.MountPriority -eq 19374) { throw "Mount priority conflict with $mountFile" }
+    if ($mountFile.Directory.Parent.Name -eq 'DLC_MOD_PersistentSettings' -and $mount.MountPriority -ge 19374) {
+        throw 'The FOV page must load before the extended settings page'
+    }
 }
 foreach ($file in Get-ChildItem "$dlc/DLC_MOD_*/CookedPCConsole/Default_DLC*.bin") {
     if ($file.Directory.Parent.Name -eq $menuName) { continue }
     $stream = $file.OpenRead()
     try { $config = [LegendaryExplorerCore.Coalesced.CoalescedConverter]::DecompileGame3ToMemory($stream) }
     finally { $stream.Dispose() }
-    if ($config['BioUI.xml'] -match '(?<!\d)5487[34](?!\d)') { throw "Menu plot ID conflict with $file" }
+    if ($config['BioUI.xml'] -match '(?<!\d)5487[45](?!\d)') { throw "Menu plot ID conflict with $file" }
+    if ($config['BioUI.xml'] -match '\bOPTION_CONTENT_[23]\b') { throw "Option slot conflict with $file" }
+    if ($file.Directory.Parent.Name -eq 'DLC_MOD_PersistentSettings') {
+        $installed = [xml]$config['BioUI.xml']
+        $page = $installed.SelectSingleNode('//Section[@name="sfxgame.biosfhandler_options"]/Property[@name="optionpages"]')
+        $inputs = [IO.MemoryStream]::new($release.Dlc["WithFov/Default_$menuName.bin"])
+        $menu = [xml][LegendaryExplorerCore.Coalesced.CoalescedConverter]::DecompileGame3ToMemory($inputs)['BioUI.xml']
+        $remove = $menu.SelectSingleNode('//Property[@name="optionpages"]/Value[@type="4"]')
+        if (!$page -or !$remove -or $page.InnerText -cne $remove.InnerText) { throw 'Installed FOV settings page differs from the extension target' }
+        Write-Host 'PASS replacement targets the installed Mod controlled game settings page and preserves its FOV slot'
+    }
 }
 function Get-LinkedEntries($entry, $name) {
     $links = $entry.GetProperties() | Where-Object { $_.Name.Name -eq $name }
@@ -98,7 +111,7 @@ if ($Inventory) {
 foreach ($file in Get-ChildItem "$cooked/BIOGame_INT.tlk", "$dlc/DLC_*/CookedPCConsole/*_INT.tlk") {
     if ($file.Directory.Parent.Name -eq $menuName) { continue }
     $table = [LegendaryExplorerCore.TLK.ME2ME3.ME2ME3TalkFile]::new($file.FullName)
-    foreach ($id in 73819370..73819391) {
+    foreach ($id in 73819370..73819405) {
         if ($null -ne $table.FindDataById($id, $false, $true, $true)) { throw "String ID $id conflict with $file" }
     }
     if ($Inventory) {

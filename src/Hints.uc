@@ -51,7 +51,11 @@
                     }
                 }
             }
-            if (clusterLeft > 0)
+            if (clusterLeft > 0 && welcoming)
+            {
+                welcomeCounts = "    System " $ systemLeft $ "/" $ systemTotal $ "    Cluster " $ clusterLeft $ "/" $ clusterTotal;
+            }
+            else if (clusterLeft > 0)
             {
                 player.HintSystem.AddNotification_Custom(4.0, "Fuel wrecks available",
                     "System " $ systemLeft $ "/" $ systemTotal $ "    Cluster " $ clusterLeft $ "/" $ clusterTotal,

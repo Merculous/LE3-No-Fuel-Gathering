@@ -48,13 +48,18 @@ function Test-Scripts($mode, [IO.Stream]$inputStream) {
         foreach ($change in $changes) {
             $name = $change.entryname
             $export = $package.FindExport($name)
-            if (!$export -or $export.ClassName -ne 'Function') { throw "Missing function $name" }
+            if (!$change.classupdate -and (!$export -or $export.ClassName -ne 'Function')) { throw "Missing function $name" }
             # Mirror M3's ScriptUpdate1 path, including a symbol refresh between edits.
             $ok = if ($first) { $fileLib.Initialize($options, $false) } else { $fileLib.ReInitializeFile($options) }
             if (!$ok) { throw "FileLib failed on $name. $($fileLib.InitializationLog.AllErrors)" }
             $first = $false
-            $result = [LegendaryExplorerCore.UnrealScript.UnrealScriptCompiler]::CompileFunction(
-                $export, $change.scriptupdate.scripttext, $fileLib, $options)
+            if ($change.classupdate) {
+                $result = [LegendaryExplorerCore.UnrealScript.UnrealScriptCompiler]::CompileClass(
+                    $package, $change.classupdate.scripttext, $fileLib, $options, $export, $null, $null, $name)
+            } else {
+                $result = [LegendaryExplorerCore.UnrealScript.UnrealScriptCompiler]::CompileFunction(
+                    $export, $change.scriptupdate.scripttext, $fileLib, $options)
+            }
             if ($result.Item2.HasErrors) { throw "$mode $name failed. $($result.Item2.AllErrors)" }
         }
         $bytes = $package.SaveToStream($false, $true, $true)
@@ -65,11 +70,16 @@ function Test-Scripts($mode, [IO.Stream]$inputStream) {
                 $name = $change.entryname
                 $export = $copy.FindExport($name)
                 $script = [LegendaryExplorerCore.UnrealScript.UnrealScriptCompiler]::DecompileExport($export, $reader, $options).Item2
+                if ($change.classupdate) {
+                    if ($script -notmatch "class $name extends SFXGUI_OptionsObject" -or $script -notmatch 'SaveOption' -or
+                        $script -notmatch 'SetInt\(54874,' -or $script -notmatch 'ConstructTextSliderOption') { throw "Incomplete class $name" }
+                    continue
+                }
                 if (!$script -or $script -notmatch ('function ' + $name.Split('.')[1] + '\(')) {
                     throw "$name could not be read after serialization"
                 }
                 $expected = $change.scriptupdate.scripttext
-                foreach ($token in 'SetVisited','SetSystemScannedState','UpdateUITitle','Super.ObjectVisited','SpawnSystemScanMarker','m_bInitialized','AddNotification_Custom') {
+                foreach ($token in 'SetVisited','SetSystemScannedState','UpdateUITitle','Super.ObjectVisited','SpawnSystemScanMarker','m_bInitialized','AddNotification_Custom','SetBool','54875') {
                     if ($script.Contains($token) -ne $expected.Contains($token)) { throw "$name lost or retained $token" }
                 }
                 if ($expected -match 'mode = (\d+);') {
@@ -80,7 +90,7 @@ function Test-Scripts($mode, [IO.Stream]$inputStream) {
             $reader.Dispose()
             $copy.Dispose()
         }
-        Write-Host "PASS $mode - compiled, serialized and reopened both functions"
+        Write-Host "PASS $mode - compiled, serialized and reopened all $($changes.Count) changes"
         return $bytes
     } finally {
         $fileLib.Dispose()

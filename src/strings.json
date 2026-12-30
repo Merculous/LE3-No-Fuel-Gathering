@@ -1,11 +1,17 @@
 {
   "73819370": "No Fuel Gathering",
-  "73819374": "Enable fuel wreck hints",
-  "73819375": "Disable fuel wreck hints",
-  "73819376": "Show remaining and total wrecks in this system and cluster. You still collect the fuel yourself.",
-  "73819377": "Hide fuel counts. Your pickup and marker settings stay the same.",
-  "73819378": "Choose a mode for this save. Changes take effect on the next map open. Recorded discoveries and visits stay in your save.",
-  "73819379": "Hide fuel settings",
-  "73819390": "Use installer default",
-  "73819391": "Remove this save's override. Use the installed mode and its default hint setting."
+  "73819392": "Mod controlled game settings",
+  "73819393": "Configure options added by mods for this save.",
+  "73819394": "Fuel gathering",
+  "73819395": "Mode for this save. Apply changes and reopen the galaxy map. Automatic modes mark wrecks gathered without adding fuel.",
+  "73819396": "Fuel notifications",
+  "73819397": "Show newly gathered wrecks in automatic modes or remaining system and cluster counts in Manual and Reveal.",
+  "73819398": "On",
+  "73819399": "Off",
+  "73819400": "Use installer default",
+  "73819401": "All systems",
+  "73819402": "After travel only",
+  "73819403": "Current system",
+  "73819404": "Reveal wrecks",
+  "73819405": "Manual"
 }
