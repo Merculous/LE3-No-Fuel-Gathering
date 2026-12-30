@@ -37,6 +37,9 @@ try {
         # Only the upstream downloads are shared. Recheck and extract them in each clean copy.
         & "$copy/tools/Setup.ps1" -Cache $cache
         $pwsh = Join-Path $copy '.tools/pwsh/pwsh.exe'
+        # Windows 11 Arm uses x64 emulation for this PowerShell and all M3 libraries.
+        & $pwsh -NoProfile -NonInteractive -Command '$arch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture; Write-Host Mod compiler process $arch; if ($arch -ne [Runtime.InteropServices.Architecture]::X64) { exit 1 }'
+        if ($LASTEXITCODE) { throw 'The pinned x64 PowerShell could not start. Check x64 support on this Windows runner.' }
         & $pwsh -NoProfile -NonInteractive -File "$copy/tests/Test.ps1"
         if ($LASTEXITCODE) { throw "Staged installer or behavior tests failed on pass $pass" }
         & $pwsh -NoProfile -NonInteractive -STA -File "$copy/tools/Deploy.ps1"
