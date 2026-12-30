@@ -6,6 +6,8 @@ A galaxy map mod for **Mass Effect 3 Legendary Edition on Windows** by [Merculou
 
 The default mode marks available fuel wrecks as collected every time you open the galaxy map. Your fuel gauge stays where it was. **Make a separate save before opening the map.** Once you save those visits, changing modes or uninstalling cannot bring the wrecks back.
 
+![Shepard and Kaidan share coffee beside the Normandy. Shepard says, “They won’t cover guns or fuel. Not even a toothbrush!”](dist/NexusMods/No-Fuel-Gathering-Thumbnail-Wide-Walkway.png)
+
 ## Why I made it
 
 I wanted 100% exploration and at least **7,800 Total Military Strength** for the ending I was aiming for. A system stuck at 50% meant another search for a possible war asset. Sometimes the only thing left was fuel.

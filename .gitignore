@@ -1,7 +1,10 @@
 # Local tooling, private inspection data and generated packages
 /.tools/
 /.work/
-/dist/
+/dist/*
+!/dist/NexusMods/
+/dist/NexusMods/*
+!/dist/NexusMods/No-Fuel-Gathering-Thumbnail-Wide-Walkway.png
 *.pcc
 *.tfc
 *.afc

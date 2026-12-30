@@ -11,6 +11,8 @@ if ($LASTEXITCODE -or $sha -cnotmatch '^[0-9a-f]{40}$') { throw 'Run in a Git ch
 $tracked = git -C $root ls-tree --full-tree -r $sha
 if ($LASTEXITCODE -or !$tracked) { throw 'Cannot read the source tree.' }
 foreach ($entry in $tracked) {
+    # The README artwork is the only tracked file in dist.
+    if ($entry -cmatch '^100644 blob [0-9a-f]{40}\tdist/NexusMods/No-Fuel-Gathering-Thumbnail-Wide-Walkway\.png$') { continue }
     if ($entry -cnotmatch '^100(?:644|755) blob [0-9a-f]{40}\t(\.gitignore|\.gitattributes|LICENSE|[\w-]+\.md|\.github/workflows/[\w-]+\.yml|(src|tests|tools|docs)/[\w.-]+\.(uc|ini|json|xml|ps1|cs|md))$') {
         throw "Review unexpected source entry before packaging - $entry"
     }
