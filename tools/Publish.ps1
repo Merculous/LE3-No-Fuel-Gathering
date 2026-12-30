@@ -30,9 +30,10 @@ try {
 Write-Host "Verified $version packages and source commit $sha"
 if (!$Publish) { return }
 
-if ($env:GITHUB_ACTIONS -eq 'true' -and ($env:GITHUB_REPOSITORY -cne $repo -or
-    $env:GITHUB_EVENT_NAME -cne 'push' -or $env:GITHUB_REF -cne 'refs/heads/main' -or $env:GITHUB_SHA -cne $sha)) {
-    throw 'Only a main push from the project repository may publish'
+if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+    $env:RUNNER_OS -cne 'Windows' -or $env:GITHUB_JOB -cne 'preview' -or $env:GITHUB_REPOSITORY -cne $repo -or
+    $env:GITHUB_EVENT_NAME -cne 'push' -or $env:GITHUB_REF -cne 'refs/heads/main' -or $env:GITHUB_SHA -cne $sha) {
+    throw 'Only the hosted Windows preview job for a main push may publish'
 }
 function Test-CurrentHead {
     $headSha = gh api "repos/$repo/commits/main" --jq .sha
@@ -86,6 +87,11 @@ if (!$prior.Count) {
     $tag = gh api "repos/$repo/git/ref/tags/preview" --jq .object.sha
     if ($tag -ceq $sha -and $old.name -ceq $title -and
         @($old.assets | Where-Object { $assets.Contains($_.name) -and $_.state -eq 'uploaded' }).Count -eq 4) {
+        foreach ($name in $assets.Keys) {
+            $remote = $old.assets | Where-Object name -CEQ $name
+            $hash = (Get-FileHash -LiteralPath $assets[$name]).Hash.ToLowerInvariant()
+            if ($remote.digest -cne "sha256:$hash") { throw "Published files differ for the same commit - $name" }
+        }
         Write-Host "Already published $sha"
         return
     }

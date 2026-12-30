@@ -1,15 +1,18 @@
 #requires -Version 5.1
 # Install project-local build tools from pinned upstream releases. No PATH changes.
 [CmdletBinding()]
-param()
+param([string]$Cache)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $tools = Join-Path (Split-Path $PSScriptRoot) '.tools'
 [void][IO.Directory]::CreateDirectory($tools)
 
+if (!$Cache) { $Cache = $tools }
+[void][IO.Directory]::CreateDirectory($Cache)
+
 function Install-Archive([string]$url, [string]$digest, [string]$folder, [string]$file) {
-    $archive = Join-Path $tools $file
+    $archive = Join-Path $Cache $file
     $destination = Join-Path $tools $folder
     if (!(Test-Path -LiteralPath $archive)) {
         Write-Host "Downloading $file"

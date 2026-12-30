@@ -4,7 +4,9 @@
 
 ## Automated checks
 
-Run [setup](Development.md#first-build) first. Use a fresh PowerShell process for each command so different versions of the editor library cannot mix.
+For a clean Git checkout, run `.\tools\CI.ps1` in 64-bit Windows PowerShell. The [two-build check](Development.md#continuous-integration-and-releases) fails if a single byte of either package or checksum differs. No game installation is needed.
+
+For individual checks and optional game validation, run [setup](Development.md#first-build) first. Use a fresh PowerShell process for each command so different versions of the editor library cannot mix.
 
 ```powershell
 $pwsh = '.\.tools\pwsh\pwsh.exe'
@@ -18,7 +20,7 @@ $manager = "$HOME\Documents\ME3TweaksModManager\ME3TweaksModManager.exe"
 & $pwsh -NoProfile -File tests\Test-Manager.ps1 -Manager $manager -Archive $archive
 ```
 
-Substitute your paths. These checks leave the game closed and the mod uninstalled. The last command opens the desktop application in compiler mode and may leave it open. For a game-free run like CI, omit `-Game $game` from the deployment command and skip the last two commands.
+Substitute your paths. These checks leave the game closed and the mod uninstalled. The last command opens the desktop application in compiler mode and may leave it open. For a single game-free deployment, omit `-Game $game` from the deployment command and skip the last two commands.
 
 | Check | What a pass means |
 | --- | --- |

@@ -36,6 +36,7 @@ if ($Game) {
     $target = [ME3TweaksCoreWPF.Targets.GameTargetWPF]::new($gameId, $empty, $false, $false, $true, $true)
 }
 $panel = [ME3TweaksModManager.modmanager.usercontrols.ArchiveDeploymentPanel]::new($mod)
+$panel.MultithreadedCompression = $false
 $validation = [ME3TweaksModManager.modmanager.objects.deployment.DeploymentValidationTarget]::new(
     $panel, $gameId, [ME3TweaksCoreWPF.Targets.GameTargetWPF[]]@($target))
 if (!$validation.SelectedTarget) { throw 'M3 could not select the LE3 validation target.' }
@@ -62,6 +63,35 @@ $worker = $panel.GetType().GetMethod('Deployment_BackgroundThread', [Reflection.
 $worker.Invoke($panel, @($null, $job))
 Write-Host "M3 - $($panel.OperationText)"
 if ($null -eq $job.Result -or !(Test-Path -LiteralPath $archive)) { throw 'Mod Manager deployment failed' }
+
+# M3 assigns wall-clock timestamps during deployment, even with fixed input times.
+# Remove only those fields via M3's bundled 7-Zip. Never recompress the mod.
+function Get-StreamHash([string]$path, $archiveInfo) {
+    # 7z starts its packed streams after the 32-byte signature header. The
+    # extractor's Headers Size includes the signature and the end metadata.
+    $headers = ($archiveInfo.ArchiveProperties | Where-Object Name -CEQ 'Headers Size').Value
+    $bytes = [IO.File]::ReadAllBytes($path)
+    if ($headers -lt 32 -or $headers -ge $bytes.Length) { throw 'Unexpected 7z header length' }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { [Convert]::ToHexString($sha.ComputeHash($bytes, 32, ($bytes.Length - $headers))) }
+    finally { $sha.Dispose() }
+}
+
+$names = [Collections.Generic.Dictionary[int,string]]::new()
+$reader = [SevenZip.SevenZipExtractor]::new($archive)
+try {
+    $packed = Get-StreamHash $archive $reader
+    foreach ($entry in $reader.ArchiveFileData) { $names.Add($entry.Index, $entry.FileName) }
+} finally { $reader.Dispose() }
+$editor = [SevenZip.SevenZipCompressor]::new()
+foreach ($parameter in 'tm','tc','ta','mt') { $editor.CustomParameters.Add($parameter, 'off') }
+# Passing the original names for every index lets 7-Zip update the metadata in place.
+$editor.ModifyArchive($archive, $names, '')
+$reader = [SevenZip.SevenZipExtractor]::new($archive)
+try {
+    if ($packed -cne (Get-StreamHash $archive $reader)) { throw 'M3 packed streams changed' }
+} finally { $reader.Dispose() }
+Write-Host 'PASS timestamps removed with original M3 packed streams intact'
 
 # Reopen the 7z through the same Mod constructor as the archive importer. Verify
 # every file against a fresh build before exposing the archive in dist.

@@ -24,7 +24,7 @@ Use a fresh PowerShell process. The default uses M3's empty test target so it wo
 
 [Deploy.ps1](../tools/Deploy.ps1) runs Mod Manager's preflight checks, [deployment worker](https://github.com/ME3Tweaks/ME3TweaksModManager/blob/9.2.2.138/MassEffectModManagerCore/modmanager/usercontrols/ArchiveDeploymentPanel.xaml.cs) and archive validation. M3 may highlight its working file in Explorer. Use the verified `.7z` and SHA-256 file in `dist` after all checks pass. Keep the 7z intact. Mod Manager needs independent access to `moddesc.ini` and the merge files. A conventional ZIP fails this check.
 
-[M3.ps1](../tools/M3.ps1) reads the pinned manager's [single-file .NET manifest](https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/Manifest.cs) and loads its libraries in a separate process from the editor. The manager's deployment method is internal. Recheck the adapter and validation steps when upgrading M3. No application code is patched. The release check compares the **unpacked files** byte for byte because archive metadata can vary.
+[M3.ps1](../tools/M3.ps1) reads the pinned manager's [single-file .NET manifest](https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/Manifest.cs) and loads its libraries in a separate process from the editor. The manager's deployment method is internal. Recheck the adapter and validation steps when upgrading M3. No application code is patched. M3 writes the current time into the archive. The build uses single-threaded compression and removes the timestamps with M3’s bundled 7-Zip library. It checks the packed data hash before and after that metadata change, then verifies each file and imports the result through M3.
 
 For a manual [Mod Manager deployment](https://me3tweaks.com/guides/creating_dlc_mods), copy the staged folder into M3's LE3 mod library, refresh the library and use **Mod Utils → Developer Options → Deploy mod**. Validate the resulting 7z with `tests\Test.ps1 -Archive` as described in the [checklist](Testing.md).
 
@@ -86,11 +86,21 @@ IDs are provisional until checked against current community allocations. Visits 
 
 ## Continuous integration and releases
 
-[GitHub Actions](../.github/workflows/ci.yml) runs on branch pushes, pull requests and manual dispatch. The Windows job compiles the merges, configuration and talk tables, runs the tests, deploys with M3 and compares all unpacked files to a fresh build. It uploads a player 7z, a Git source ZIP and two SHA-256 files as one workflow artifact. Extract that outer artifact before importing the player 7z.
+From a clean checkout, run the same check as [GitHub Actions](../.github/workflows/ci.yml) in 64-bit Windows PowerShell. It needs Git and Windows tar. It runs without an installed copy of M3, LE3, Docker or a GitHub login.
+
+```powershell
+.\tools\CI.ps1
+```
+
+[CI.ps1](../tools/CI.ps1) makes two source ZIPs from the same commit and builds each one in a separate directory. Each pass extracts the pinned tools from verified downloads, compiles the merges, configuration and talk tables, runs the tests, deploys with M3 and checks the deployed archive. The only shared cache is the three upstream downloads in `.tools`. After the first download this works offline.
+
+The two player archives, two source archives and their checksums must match byte for byte across passes. Verified outputs go to `dist/ci/<commit>/`. The source ZIP stores the Git commit ID in its comment and uses UTC timestamps. The temporary builds are removed after each run. For testing edits before a commit, use the [first build](#first-build) commands instead.
+
+On branch pushes, pull requests and manual dispatch, a Windows runner uploads the four files as one GitHub Actions artifact. Extract that outer artifact before importing the player 7z.
 
 Only a successful build of a push to this repository’s `main` branch can start the write-enabled release job. [Publish.ps1](../tools/Publish.ps1) checks the source commit and checksums. It uploads commit-specific filenames, moves the `preview` tag forward, verifies remote digests, then retires previous preview assets. Pull requests have read-only permissions. The [rolling prerelease](https://github.com/Merculous/LE3-No-Fuel-Gathering/releases/tag/preview) is separate from a stable release.
 
-Run `tools\Publish.ps1` without switches to verify the local packages. The explicit `-Publish` switch is for maintainers publishing a checked and pushed main commit. It needs a GitHub CLI login with release permissions and updates the public preview.
+Local checks never push or publish. Only the hosted Windows `preview` job receives a write token. The publication script rejects `-Publish` outside that job. If a runner is unavailable, local verification can still finish and the existing download stays available until the next successful hosted main build.
 
 ## References
 

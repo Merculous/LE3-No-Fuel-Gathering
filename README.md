@@ -68,4 +68,6 @@ Run these commands in PowerShell from the repository root. They download verifie
 .\.tools\pwsh\pwsh.exe -NoProfile -File tests\Test.ps1
 ```
 
+For the full Windows CI check, run `.\tools\CI.ps1` from a clean Git checkout. It builds twice in separate folders and compares the player 7z, source ZIP and both checksums. Only hosted Windows CI can update the preview.
+
 See the [deployment guide](docs/Development.md#deploy-the-player-archive) for packaging and CI. This project's original code is [GPL-3.0-or-later](LICENSE). Distribute the matching source with the installer. No game packages, third-party mods or tool binaries belong in this repository. This is an unofficial fan project.

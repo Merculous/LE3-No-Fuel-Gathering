@@ -11,37 +11,19 @@ permissions:
 
 jobs:
   offline:
-    runs-on: windows-2025
-    timeout-minutes: 15
+    runs-on: windows-2022
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check the source archive inputs
-        run: |
-          $unexpected = git ls-files | Where-Object { $_ -notmatch '^(\.gitignore|\.gitattributes|LICENSE|[\w-]+\.md|\.github/workflows/[\w-]+\.yml|(src|tests|tools|docs)/[\w.-]+\.(uc|ini|json|xml|ps1|cs|md))$' }
-          if ($unexpected) { throw "Review files before packaging source - $unexpected" }
-      - name: Download and verify pinned build tools
+      - name: Compile, test and deploy twice from clean Windows builds
         shell: powershell
-        run: ./tools/Setup.ps1
-      - name: Compile M3 merges, configuration and talk tables
-        run: ./.tools/pwsh/pwsh.exe -NoProfile -NonInteractive -File tools/Build.ps1
-      - name: Test installer choices, menu, notifications and map logic
-        run: ./.tools/pwsh/pwsh.exe -NoProfile -NonInteractive -File tests/Test.ps1
-      - name: Deploy with Mod Manager and retest the 7z
-        run: ./.tools/pwsh/pwsh.exe -NoProfile -NonInteractive -STA -File tools/Deploy.ps1
-      - name: Package source from this commit
-        run: ./.tools/pwsh/pwsh.exe -NoProfile -NonInteractive -File tools/Source.ps1
-      - name: Verify release checksums and source commit
-        run: ./.tools/pwsh/pwsh.exe -NoProfile -NonInteractive -File tools/Publish.ps1
+        run: ./tools/CI.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: No-Fuel-Gathering-${{ github.sha }}
-          path: |
-            dist/No-Fuel-Gathering-LE3-*.7z
-            dist/No-Fuel-Gathering-LE3-*.7z.sha256
-            dist/No-Fuel-Gathering-Source-*.zip
-            dist/No-Fuel-Gathering-Source-*.zip.sha256
+          path: dist/ci/${{ github.sha }}/
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
@@ -49,7 +31,7 @@ jobs:
   preview:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Merculous/LE3-No-Fuel-Gathering'
     needs: offline
-    runs-on: ubuntu-latest
+    runs-on: windows-2022
     permissions:
       contents: write
     concurrency:
