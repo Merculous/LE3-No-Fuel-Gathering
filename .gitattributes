@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.uc text
+*.ps1 text
+*.ini text
+*.yml text
+*.md text

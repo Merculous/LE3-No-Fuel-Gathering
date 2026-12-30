@@ -1,0 +1,11 @@
+{
+  "73819370": "No Fuel Gathering",
+  "73819374": "Enable fuel wreck hints",
+  "73819375": "Disable fuel wreck hints",
+  "73819376": "Show remaining and total wrecks in this system and cluster. You still collect the fuel yourself.",
+  "73819377": "Hide fuel counts. Your pickup and marker settings stay the same.",
+  "73819378": "Choose a mode for this save. Changes take effect on the next map open. Recorded discoveries and visits stay in your save.",
+  "73819379": "Hide fuel settings",
+  "73819390": "Use installer default",
+  "73819391": "Remove this save's override. Use the installed mode and its default hint setting."
+}

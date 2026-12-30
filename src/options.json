@@ -1,0 +1,44 @@
+[
+  {
+    "id": "Galaxy",
+    "value": 1,
+    "label": "All systems on map open",
+    "description": "Silently mark every available fuel wreck as collected when you open the galaxy map.",
+    "default": true
+  },
+  {
+    "id": "Travel",
+    "value": 2,
+    "label": "After travel only",
+    "description": "Clear only the system you jump or fly to. Opening the map leaves wrecks untouched.",
+    "default": false
+  },
+  {
+    "id": "System",
+    "value": 3,
+    "label": "Current system on open and arrival",
+    "description": "Clear your starting system when you open the map and each system you jump or fly to.",
+    "default": false
+  },
+  {
+    "id": "Reveal",
+    "value": 4,
+    "label": "Reveal wrecks for manual pickup",
+    "description": "Show fuel markers without scanning. Pick up fuel yourself. Optional counts in Mod Settings.",
+    "default": false
+  },
+  {
+    "id": "Manual",
+    "value": 5,
+    "label": "Manual scanning and pickup",
+    "description": "Find and collect wrecks yourself. Turn fuel counts on or off in Mod Settings.",
+    "default": false
+  },
+  {
+    "id": "Restore",
+    "value": 0,
+    "label": "Restore normal behavior",
+    "description": "Turn off automatic discovery and collection. Already saved discoveries and visits remain.",
+    "default": false
+  }
+]

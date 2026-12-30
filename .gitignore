@@ -1,0 +1,21 @@
+# Local tooling, private inspection data and generated packages
+/.tools/
+/.work/
+/dist/
+*.pcc
+*.tfc
+*.afc
+*.sfar
+*.tlk
+*.pcsav
+*.exe
+*.dll
+*.asi
+*.m3m
+*.zip
+*.7z
+*.bin
+*.log
+.vs/
+.idea/
+Thumbs.db

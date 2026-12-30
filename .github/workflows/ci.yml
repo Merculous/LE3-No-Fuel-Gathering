@@ -1,0 +1,32 @@
+name: Build and test LE3 mod
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the source archive inputs
+        run: |
+          $unexpected = git ls-files | Where-Object { $_ -notmatch '^(\.gitignore|\.gitattributes|LICENSE|[\w-]+\.md|\.github/workflows/[\w-]+\.yml|(src|tests|tools|docs)/[\w.-]+\.(uc|ini|json|xml|ps1|cs|md))$' }
+          if ($unexpected) { throw "Review files before packaging source - $unexpected" }
+      - name: Download and verify pinned build tools
+        shell: powershell
+        run: ./tools/Setup.ps1
+      - name: Build twice and test the installer and gameplay logic
+        run: ./.tools/pwsh/pwsh.exe -NoProfile -NonInteractive -File tests/Test.ps1
+      - name: Package matching source
+        run: ./.tools/pwsh/pwsh.exe -NoProfile -NonInteractive -File tools/Source.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: No-Fuel-Gathering
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
