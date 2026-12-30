@@ -70,6 +70,8 @@ Run these commands in PowerShell from the repository root. They download verifie
 .\.tools\pwsh\pwsh.exe -NoProfile -File tests\Test.ps1
 ```
 
-For the full Windows CI check, run `.\tools\CI.ps1` from a clean Git checkout. It builds twice in separate folders and compares the player 7z, source ZIP and both checksums. Only hosted Windows CI can update the preview.
+For the full Windows check, run `.\tools\CI.ps1` from a clean Git checkout. It uses a verified portable copy of Mod Manager, builds twice in separate folders and compares the player 7z, source ZIP and both checksums.
+
+To [check each branch push](docs/Development.md#local-push-checks) on your Windows PC, run `.\tools\Install-PushCheck.ps1` once per clone. A normal `git push` then tests the outgoing commit before sending it. No hosted runner is needed for this check. Only hosted Windows CI can update the preview.
 
 See the [deployment guide](docs/Development.md#deploy-the-player-archive) for packaging and CI. This project's original code is [GPL-3.0-or-later](LICENSE). Distribute the matching source with the installer. No game packages, third-party mods or tool binaries belong in this repository. This is an unofficial fan project.

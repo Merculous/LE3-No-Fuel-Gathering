@@ -33,4 +33,4 @@ Install-Archive 'https://github.com/PowerShell/PowerShell/releases/download/v7.7
 # The official self-extractor is an archive. Read it with tar without running it.
 Install-Archive 'https://github.com/ME3Tweaks/ME3TweaksModManager/releases/download/9.2.2.138/ME3TweaksModManagerExtractor_9.2.2.138.exe' `
     '358091eb5370c5ac1cdca02b256ae23357aab9542ab9aa57331e8e778d56d631' '.' 'm3-extractor.exe'
-Write-Host 'Build tools ready in .tools'
+Write-Host 'Verified and extracted portable ME3Tweaks Mod Manager, Legendary Explorer and PowerShell in .tools'

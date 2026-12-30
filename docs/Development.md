@@ -84,6 +84,14 @@ The welcome counts available wrecks before collection. On that first open, even 
 
 IDs are provisional until checked against current community allocations. Visits and scan flags persist independently of the mode choice.
 
+## Local push checks
+
+Run `.\tools\Install-PushCheck.ps1` once in a trusted Windows clone. The installer copies a [pre-push hook](https://git-scm.com/docs/githooks#_pre_push) and [check script](../tools/Check-Push.ps1) into this clone’s Git hooks directory. It won’t replace a different hook or change global Git settings. To remove the check, run `.\tools\Install-PushCheck.ps1 -Uninstall`.
+
+Git runs the checks during a normal branch push. Each distinct outgoing commit at the tip of a branch gets a temporary detached checkout. Uncommitted edits stay in your working directory. A failed check blocks the push. Pushing the same tip to two branches runs one check. Tags, deletions and pushes with nothing to update skip the build.
+
+This runs code from the commits you choose to push. Review contributions before pushing them from this PC. There is no background service. A push waits for local compilation and tests, then Git can send the commits. The packages stay under `dist/ci/<commit>/`. No local job uploads them or writes a GitHub check result.
+
 ## Continuous integration and releases
 
 From a clean checkout, run the same check as [GitHub Actions](../.github/workflows/ci.yml) in 64-bit Windows PowerShell. It needs Git and Windows tar. It runs without an installed copy of M3, LE3, Docker or a GitHub login.
@@ -93,6 +101,8 @@ From a clean checkout, run the same check as [GitHub Actions](../.github/workflo
 ```
 
 [CI.ps1](../tools/CI.ps1) makes two source ZIPs from the same commit and builds each one in a separate directory. Each pass extracts the pinned tools from verified downloads, compiles the merges, configuration and talk tables, runs the tests, deploys with M3 and checks the deployed archive. The only shared cache is the three upstream downloads in `.tools`. After the first download this works offline.
+
+Both the hook and GitHub Actions use the same portable Mod Manager. The build verifies the upstream download and the extracted executable, loads its libraries, parses scripts with its UnrealScript compiler and tests the installer on an empty LE3 target. Checking final game bytecode separately requires local game files. See [Testing](Testing.md).
 
 The two player archives, two source archives and their checksums must match byte for byte across passes. Verified outputs go to `dist/ci/<commit>/`. The source ZIP stores the Git commit ID in its comment and uses UTC timestamps. The temporary builds are removed after each run. For testing edits before a commit, use the [first build](#first-build) commands instead.
 

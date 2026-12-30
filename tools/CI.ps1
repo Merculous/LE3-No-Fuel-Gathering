@@ -1,7 +1,7 @@
 #requires -Version 5.1
 # Windows verification only. No git push, release credentials, game or installed M3.
 [CmdletBinding()]
-param()
+param([string]$Cache)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ($env:OS -ne 'Windows_NT' -or ![Environment]::Is64BitProcess) { throw 'Use 64-bit PowerShell on Windows.' }
@@ -22,9 +22,11 @@ if ((Get-Item -Force -LiteralPath $work).Attributes -band [IO.FileAttributes]::R
 }
 $run = Join-Path $work ('ci-' + [guid]::NewGuid().ToString('N').Substring(0,12))
 [void](New-Item -ItemType Directory -Path $run -ErrorAction Stop)
-$cache = Join-Path $root '.tools'
+if (!$Cache) { $Cache = Join-Path $root '.tools' }
 $expected = @{}
 try {
+    & powershell.exe -NoLogo -NoProfile -NonInteractive -File "$root/tests/Test-PushCheck.ps1" -Scratch $run
+    if ($LASTEXITCODE) { throw 'Local Git hook tests failed.' }
     foreach ($pass in 1,2) {
         Write-Host "Windows build $pass of 2 from $sha"
         $copy = [IO.Directory]::CreateDirectory((Join-Path $run "$pass")).FullName
@@ -35,7 +37,7 @@ try {
         tar.exe -xf $zip[0].FullName -C $copy --strip-components 1
         if ($LASTEXITCODE) { throw 'Cannot extract source.' }
         # Only the upstream downloads are shared. Recheck and extract them in each clean copy.
-        & "$copy/tools/Setup.ps1" -Cache $cache
+        & "$copy/tools/Setup.ps1" -Cache $Cache
         $pwsh = Join-Path $copy '.tools/pwsh/pwsh.exe'
         # Windows 11 Arm uses x64 emulation for this PowerShell and all M3 libraries.
         & $pwsh -NoProfile -NonInteractive -Command '$arch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture; Write-Host Mod compiler process $arch; if ($arch -ne [Runtime.InteropServices.Architecture]::X64) { exit 1 }'
