@@ -85,6 +85,8 @@ public class BioPlayerController {
     public BioPlayerController HintSystem => this;
     public List<string> messages = new List<string>();
     public void AddNotification_Custom(double time, string title, string counts, params object[] args) {
+        if (time == 12 && title != "No Fuel Gathering")
+            throw new Exception("The welcome title must identify the mod");
         messages.Add(time == 12 ? title + " " + counts + " " + args[0] : counts);
     }
 }
@@ -183,7 +185,7 @@ public static class Cases {
         bool active = mode != "Restore";
         Check(messages.Count == (active ? 1 : 0) && world.welcomeWrites == messages.Count, "welcomed once");
         if (active) {
-            string expected = "Thank you for installing this mod! I hope you enjoy! Found 3/4 fuel resources to gather. ";
+            string expected = "No Fuel Gathering Thanks for installing, Commander! Found 3/4 fuel resources to gather. ";
             if (all) expected += "Gathered 3 for you!";
             else if (system) expected += "Gathered 1 in this system for you!";
             else if (travel) expected += "I will gather them when you travel!";

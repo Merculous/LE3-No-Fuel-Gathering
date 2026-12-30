@@ -48,7 +48,7 @@ Apply your choices, reopen the map and save normally. Other saves keep their own
 
 ## What the counts mean
 
-The first time you open the map on a save, a welcome shows **remaining / total unlocked** before collection. It describes what your mode actually did. Save afterward to keep it dismissed. The welcome can appear again if you reload an earlier save.
+The first time you open the map on a save, the **No Fuel Gathering** welcome shows **remaining / total unlocked** before collection and describes what your mode did. Save afterward to keep it dismissed. Updating the mod won’t replay the welcome, but loading an earlier save can.
 
 - **Automatic modes** show how many wrecks were newly marked. Zero is silent. The welcome covers the first open even if notifications are off.
 - **Manual and Reveal** show remaining / total for the current system and cluster on map open in a system and after travel. The first hint appears with the welcome. An empty cluster stays quiet. Pickup still uses the game's normal message.

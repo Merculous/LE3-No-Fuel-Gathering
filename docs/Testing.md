@@ -1,6 +1,6 @@
 # Testing and release checklist
 
-**0.1.3 is a prerelease.** It fixes the line 53 error in the menu class that could prevent 0.1.2 from installing. Complete the live checks on a disposable or backed-up install before advertising gameplay compatibility.
+**0.1.4 is a prerelease.** The one-time welcome now names the mod in its title. Complete the live checks on a disposable or backed-up install before advertising gameplay compatibility.
 
 ## Automated checks
 
@@ -13,7 +13,7 @@ $pwsh = '.\.tools\pwsh\pwsh.exe'
 & $pwsh -NoProfile -File tests\Test.ps1
 $game = 'D:\EA\Mass Effect Legendary Edition\Game\ME3'
 & $pwsh -NoProfile -NonInteractive -STA -File tools\Deploy.ps1 -Game $game
-$archive = '.\dist\No-Fuel-Gathering-LE3-0.1.3.7z'
+$archive = '.\dist\No-Fuel-Gathering-LE3-0.1.4.7z'
 & $pwsh -NoProfile -File tests\Test.ps1 -Archive $archive
 & $pwsh -NoProfile -STA -File tests\Test-Game.ps1 -Game $game -Inventory -Archive $archive
 & $pwsh -NoProfile -STA -File tests\Test-Game.ps1 -Game $game -Archive $archive -Editor
@@ -50,7 +50,7 @@ Use separate manual saves with a partially empty tank. Record the LE3 build, ins
 - [ ] Drag the intact player 7z into M3 and confirm there is no improper deployment warning. Verify one default, one selectable mode at a time, and no extra hidden options visible. Check that Manual and Reveal need the Community Patch and automatic modes remain available without it.
 - [ ] Apply the default **All systems on map open** mode. Confirm the installer finishes without an `NFG_FuelMode` or `NFG_FuelHints` error. Repeat when upgrading from the previous installation.
 - [ ] Load a save with a known uncollected wreck. Open the map in the default mode. Verify the welcome shows the pre-collection remaining / total unlocked and the actual number gathered. Check for no extra count, fuel award, fuel animation or scan pulse. Confirm ordinary war assets remain discoverable and completion reaches 100% when only fuel was missing.
-- [ ] Save and reload. Check the welcome stays dismissed. Reopen the map with no new wrecks and confirm silence. On a different save, verify a fresh welcome. Repeat on fresh saves for each mode and check the wording fits on screen.
+- [ ] Save and reload. Check the welcome stays dismissed, including after an update from 0.1.3. Reopen the map with no new wrecks and confirm silence. On a fresh save, verify the title reads **No Fuel Gathering** and the subtitle reads “Thanks for installing, Commander!” Repeat for each mode and check the wording fits on screen.
 - [ ] For **After travel only**, open and reopen in a system with a wreck. Leave it untouched. Jump to Antaeus in Hades Gamma, then fly to Cacus. Only the destination should clear at each step. Verify one count per arrival with new wrecks and no message on an empty return trip. Check returning from a planet detail view.
 - [ ] Repeat with **Current system on open and arrival**. Verify the starting system clears too. Check galaxy, cluster, system and planet views for correct controls, markers, title, tank and alert display.
 - [ ] Use **Reveal** to expose markers without an alert pulse or automatic visit. Verify normal pickup adds fuel. In **Manual**, verify a normal scan is still necessary. Confirm hints start enabled in both and appear with the first welcome in a system with fuel in the cluster. Picking up fuel should show only the game’s own pickup message.

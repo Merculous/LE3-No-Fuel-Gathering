@@ -27,7 +27,7 @@
                 welcomeBody = welcomeBody $ "Scan and pick them up yourself!";
             }
             welcomeBody = welcomeBody $ " Have fun exploring!" $ welcomeCounts;
-            player.HintSystem.AddNotification_Custom(12.0, "Thank you for installing this mod!", "I hope you enjoy!",
+            player.HintSystem.AddNotification_Custom(12.0, "No Fuel Gathering", "Thanks for installing, Commander!",
                 welcomeBody, "", 'None', 'None', 'None', 0, 0, -1, 'None', false);
             world.GetGlobalVariables().SetBool(54875, true, false, true);
         }
