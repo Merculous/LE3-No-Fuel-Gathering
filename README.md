@@ -1,8 +1,8 @@
 # No Fuel Gathering
 
-A galaxy map mod for **Mass Effect 3 Legendary Edition on Windows**.
+A galaxy map mod for **Mass Effect 3 Legendary Edition on Windows**. [Project page](https://github.com/Merculous/LE3-No-Fuel-Gathering)
 
-**Test build 0.1.0.** The default mode silently marks available fuel wrecks as collected when you open the galaxy map. Your fuel gauge stays where it was. **Make a separate save before opening the map.** Once you save those visits, changing modes or uninstalling cannot bring the wrecks back.
+**Test build 0.1.1.** The default mode silently marks available fuel wrecks as collected when you open the galaxy map. Your fuel gauge stays where it was. **Make a separate save before opening the map.** Once you save those visits, changing modes or uninstalling cannot bring the wrecks back.
 
 ## Why I made it
 
@@ -26,8 +26,10 @@ Automatic modes discard the reward and stay silent. They don't fill or empty the
 
 1. Close the game. Use [ME3Tweaks Mod Manager](https://me3tweaks.com/modmanager/) to back up a clean LE3 installation. Install content mods before texture mods. Keep a pre-mod save.
 2. Install the [LE3 Community Patch](https://www.nexusmods.com/masseffectlegendaryedition/mods/13) first for **both manual modes** and in-game settings. The automatic installer choices work without the patch.
-3. Drag `No-Fuel-Gathering-LE3-0.1.0.zip` into Mod Manager, import it, select **LE3**, and apply the mod. Choose a mode before confirming. The source ZIP is for developers.
+3. Drag **`No-Fuel-Gathering-LE3-0.1.1.7z`** directly into Mod Manager. Keep the archive intact. Import it, select **LE3** and apply the mod. Choose a mode before confirming.
 4. To keep wrecks available for manual pickup, choose that mode before your first map open. Loading a save alone does not run the sweep.
+
+If you saw the deployment warning with the **0.1.0 ZIP**, cancel that import and use the **0.1.1 7z**. Mod Manager created and validated the new archive. The source ZIP and CI downloads are for developers.
 
 ## Change one save
 
@@ -49,11 +51,11 @@ A mod replacing either of the [two functions](docs/Development.md#runtime) can c
 
 ## Build and contribute
 
-Run these commands in PowerShell from the repository root. The first downloads verified build tools locally. The second builds and tests the installer in `dist` without a game installation.
+Run these commands in PowerShell from the repository root to download verified tools and test the mod without a game installation.
 
 ```powershell
 .\tools\Setup.ps1
 .\.tools\pwsh\pwsh.exe -NoProfile -File tests\Test.ps1
 ```
 
-See the [developer guide](docs/Development.md) for source files, local game checks and packaging. This project's original code is [GPL-3.0-or-later](LICENSE). Ship the matching source with redistributed builds. No game packages, third-party mods or tool binaries belong in this repository. This is an unofficial fan project.
+Follow the [deployment guide](docs/Development.md#deploy-the-player-archive) to create a player archive using Mod Manager and a local LE3 installation. This project's original code is [GPL-3.0-or-later](LICENSE). Ship the matching source with redistributed builds. No game packages, third-party mods or tool binaries belong in this repository. This is an unofficial fan project.

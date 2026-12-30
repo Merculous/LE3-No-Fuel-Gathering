@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $status = git -C $root status --porcelain
 if ($LASTEXITCODE -or $status) { throw 'Commit or set aside local edits before packaging source.' }
-$descriptor = Get-Content -Raw -LiteralPath "$root/src/moddesc.ini"
+$descriptor = Get-Content -Raw -LiteralPath "$root/src/moddesc.template.ini"
 if ($descriptor -notmatch '(?m)^modver = (\d+\.\d+\.\d+)\r?$') { throw 'Missing mod version' }
 $name = "No-Fuel-Gathering-Source-$($Matches[1])"
 $file = Join-Path $root "dist/$name.zip"

@@ -20,13 +20,13 @@ jobs:
       - name: Download and verify pinned build tools
         shell: powershell
         run: ./tools/Setup.ps1
-      - name: Build twice and test the installer and gameplay logic
+      - name: Test reproducibility, Mod Manager parsing and gameplay logic
         run: ./.tools/pwsh/pwsh.exe -NoProfile -NonInteractive -File tests/Test.ps1
       - name: Package matching source
         run: ./.tools/pwsh/pwsh.exe -NoProfile -NonInteractive -File tools/Source.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: No-Fuel-Gathering
-          path: dist/*
+          name: No-Fuel-Gathering-source
+          path: dist/No-Fuel-Gathering-Source-*.zip*
           if-no-files-found: error
           retention-days: 14

@@ -13,38 +13,56 @@ function Read-Merge([byte[]]$bytes) {
     $encoding.GetString($bytes, 9, ($units - 1) * 2) | ConvertFrom-Json
 }
 
+function Read-ModFiles([string]$path) {
+    $files = [ordered]@{}
+    $path = (Resolve-Path -LiteralPath $path).Path
+    if (Test-Path -LiteralPath $path -PathType Container) {
+        foreach ($file in Get-ChildItem -LiteralPath $path -File -Recurse -Force) {
+            $files.Add([IO.Path]::GetRelativePath($path, $file.FullName).Replace('\','/'), [IO.File]::ReadAllBytes($file.FullName))
+        }
+        return $files
+    }
+    if ([IO.Path]::GetExtension($path) -cne '.7z') { throw 'Use a staged mod folder or the 7z produced by M3.' }
+    . "$PSScriptRoot/../tools/M3.ps1"
+    if (!('SevenZip.SevenZipExtractor' -as [type])) { [void](Import-ManagerArchive) }
+    $archive = [SevenZip.SevenZipExtractor]::new($path)
+    try {
+        foreach ($entry in $archive.ArchiveFileData) {
+            if ($entry.IsDirectory) { continue }
+            $name = $entry.FileName.Replace('\','/')
+            if (($name -eq 'moddesc.ini' -or $name.EndsWith('.m3m')) -and $entry.Method -cne 'Copy') {
+                throw "M3 requires uncompressed, independently readable $name"
+            }
+            $buffer = [IO.MemoryStream]::new()
+            try {
+                $archive.ExtractFile($entry.Index, $buffer)
+                $files.Add($name, $buffer.ToArray())
+            } finally { $buffer.Dispose() }
+        }
+    } finally { $archive.Dispose() }
+    $files
+}
+
 function Read-Release([string]$path) {
-    $zip = [IO.Compression.ZipFile]::OpenRead($path)
+    $files = Read-ModFiles $path
     $modes = [ordered]@{}
     $dlc = [ordered]@{}
     $descriptor = $null
     $license = $null
-    try {
-        foreach ($entry in $zip.Entries) {
-            $buffer = [IO.MemoryStream]::new()
-            $stream = $entry.Open()
-            try {
-                $stream.CopyTo($buffer)
-                $data = $buffer.ToArray()
-            } finally {
-                $stream.Dispose()
-                $buffer.Dispose()
-            }
-            if ($entry.FullName -ceq 'moddesc.ini' -and $null -eq $descriptor) {
-                $descriptor = [Text.Encoding]::UTF8.GetString($data)
-            } elseif ($entry.FullName -ceq 'LICENSE.txt' -and $null -eq $license) {
-                $license = [Text.Encoding]::UTF8.GetString($data)
-            } elseif ($entry.FullName -cmatch '^MergeMods/([A-Za-z]+)\.m3m$' -and !$modes.Contains($Matches[1])) {
-                $modes[$Matches[1]] = Read-Merge $data
-            } elseif ($entry.FullName -cmatch '^((Hints|Restore)/Default_DLC_MOD_NoFuelGathering\.bin|DLC_MOD_NoFuelGathering/CookedPCConsole/(Mount\.dlc|Default_DLC_MOD_NoFuelGathering\.bin|DLC_MOD_NoFuelGathering_[A-Z]{3}\.tlk))$' -and !$dlc.Contains($entry.FullName)) {
-                $dlc[$entry.FullName] = $data
-            } else {
-                throw "Unexpected or duplicate ZIP entry $($entry.FullName)"
-            }
+    foreach ($name in $files.Keys) {
+        $data = $files[$name]
+        if ($name -ceq 'moddesc.ini') {
+            $descriptor = [Text.Encoding]::UTF8.GetString($data)
+        } elseif ($name -ceq 'LICENSE.txt') {
+            $license = [Text.Encoding]::UTF8.GetString($data)
+        } elseif ($name -cmatch '^MergeMods/([A-Za-z]+)\.m3m$') {
+            $modes[$Matches[1]] = Read-Merge $data
+        } elseif ($name -cmatch '^((Hints|Restore)/Default_DLC_MOD_NoFuelGathering\.bin|DLC_MOD_NoFuelGathering/CookedPCConsole/(Mount\.dlc|Default_DLC_MOD_NoFuelGathering\.bin|DLC_MOD_NoFuelGathering_[A-Z]{3}\.tlk))$') {
+            $dlc[$name] = $data
+        } else {
+            throw "Unexpected file $name"
         }
-    } finally {
-        $zip.Dispose()
     }
     if (!$descriptor -or !$modes.Count -or $license -notmatch 'GPL-3.0-or-later') { throw 'Incomplete installer' }
-    [pscustomobject]@{ Descriptor = $descriptor; Modes = $modes; Dlc = $dlc }
+    [pscustomobject]@{ Descriptor = $descriptor; Modes = $modes; Dlc = $dlc; Files = $files }
 }

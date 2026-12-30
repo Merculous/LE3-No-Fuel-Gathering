@@ -2,7 +2,7 @@
 
 ## First build
 
-Use Windows x64 with Git and Windows tar. Start in the repository root. No SDK, game or mod library is needed to build the player ZIP.
+Use Windows x64 with Git and Windows tar. Start in the repository root. Building and testing the loose files needs no game, SDK or mod library.
 
 ```powershell
 .\tools\Setup.ps1
@@ -10,9 +10,26 @@ $pwsh = '.\.tools\pwsh\pwsh.exe'
 & $pwsh -NoProfile -File tests\Test.ps1
 ```
 
-[Setup](../tools/Setup.ps1) downloads [Legendary Explorer 6.6.0.6689](https://github.com/ME3Tweaks/LegendaryExplorer/releases/tag/6.6.0.6689) and [PowerShell 7.7.1](https://github.com/PowerShell/PowerShell/releases/tag/v7.7.1), verifies SHA-256 and extracts both under `.tools`. Neither tool is shipped with the mod. After setup the build works offline. If PowerShell blocks a downloaded checkout, review the scripts before allowing them under your local policy.
+[Setup](../tools/Setup.ps1) downloads [Legendary Explorer 6.6.0.6689](https://github.com/ME3Tweaks/LegendaryExplorer/releases/tag/6.6.0.6689), [PowerShell 7.7.1](https://github.com/PowerShell/PowerShell/releases/tag/v7.7.1) and [ME3Tweaks Mod Manager 9.2.2.138](https://github.com/ME3Tweaks/ME3TweaksModManager/releases/tag/9.2.2.138). It verifies SHA-256 and extracts them under `.tools`. The build works offline after setup. All three tools stay out of the mod and repository.
 
-For a build without tests, run `& $pwsh -NoProfile -File tools\Build.ps1`. The installer and checksum go to `dist`. Run `tools\Source.ps1` with the same PowerShell from a clean commit to create the matching source archive and checksum. The source archive comes from Git. Keep private data and binaries out of Git.
+For loose files, run `& $pwsh -NoProfile -File tools\Build.ps1`. It prints the versioned staging folder under `.work/stage`. The repository stores the descriptor as a template so Mod Manager won't treat the source ZIP as a playable mod.
+
+## Deploy the player archive
+
+Use a fresh PowerShell process and substitute your LE3 path. This step requires a local copy of LE3 for validation. It leaves the game and your mod library untouched.
+
+```powershell
+$game = 'D:\EA\Mass Effect Legendary Edition\Game\ME3'
+& $pwsh -NoProfile -NonInteractive -STA -File tools\Deploy.ps1 -Game $game
+```
+
+[Deploy.ps1](../tools/Deploy.ps1) runs Mod Manager's preflight checks, [deployment worker](https://github.com/ME3Tweaks/ME3TweaksModManager/blob/9.2.2.138/MassEffectModManagerCore/modmanager/usercontrols/ArchiveDeploymentPanel.xaml.cs) and archive validation. M3 may highlight its working file in Explorer. Use the verified `.7z` and SHA-256 file in `dist` after all checks pass. Keep the 7z intact. Mod Manager needs independent access to `moddesc.ini` and the merge files. A conventional ZIP fails this check.
+
+[M3.ps1](../tools/M3.ps1) reads the pinned manager's [single-file .NET manifest](https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/Manifest.cs) and loads its libraries in a separate process from the editor. The manager's deployment method is internal. Recheck the adapter and validation steps when upgrading M3. No application code is patched. The release check compares the **unpacked files** byte for byte because archive metadata can vary.
+
+For a manual [Mod Manager deployment](https://me3tweaks.com/guides/creating_dlc_mods), copy the staged folder into M3's LE3 mod library, refresh the library and use **Mod Utils → Developer Options → Deploy mod**. Validate the resulting 7z with `tests\Test.ps1 -Archive` as described in the [checklist](Testing.md).
+
+Run `& $pwsh -NoProfile -File tools\Source.ps1` from the same clean commit for the matching source ZIP and checksum. Hosted CI has no LE3 installation and publishes only the source bundle.
 
 ## Runtime
 
@@ -40,7 +57,7 @@ The active `BioD_Nor_203aGalaxyMap.pcc` provides clusters, systems and planets. 
 | Edit | File |
 | --- | --- |
 | Labels, defaults and mode numbers | [options.json](../src/options.json) |
-| Installer and version | [moddesc.ini](../src/moddesc.ini) |
+| Installer and version | [moddesc.template.ini](../src/moddesc.template.ini) |
 | Hooks | [Initialize.uc](../src/Initialize.uc), [ObjectVisited.uc](../src/ObjectVisited.uc) |
 | Scope and settings | [Mode.uc](../src/Mode.uc), [Open.uc](../src/Open.uc), [Arrival.uc](../src/Arrival.uc) |
 | Eligibility, state changes and hints | [Wrecks.uc](../src/Wrecks.uc), [Reveal.uc](../src/Reveal.uc), [Hints.uc](../src/Hints.uc) |

@@ -1,6 +1,6 @@
 # Testing and release checklist
 
-**0.1.0 is an offline-tested candidate.** Complete the live checks on a disposable or backed-up install before advertising gameplay compatibility.
+**0.1.1 is an offline-tested candidate.** This version replaces the 0.1.0 ZIP with an M3 deployment and removes conflicting sort indices within the mode group. Complete the live checks on a disposable or backed-up install before advertising gameplay compatibility.
 
 ## Automated checks
 
@@ -10,16 +10,20 @@ Run [setup](Development.md#first-build) first. Use a fresh PowerShell process fo
 $pwsh = '.\.tools\pwsh\pwsh.exe'
 & $pwsh -NoProfile -File tests\Test.ps1
 $game = 'D:\EA\Mass Effect Legendary Edition\Game\ME3'
-& $pwsh -NoProfile -File tests\Test-Game.ps1 -Game $game -Inventory
+& $pwsh -NoProfile -NonInteractive -STA -File tools\Deploy.ps1 -Game $game
+$archive = '.\dist\No-Fuel-Gathering-LE3-0.1.1.7z'
+& $pwsh -NoProfile -File tests\Test.ps1 -Archive $archive
+& $pwsh -NoProfile -File tests\Test-Game.ps1 -Game $game -Inventory -Archive $archive
 $manager = "$HOME\Documents\ME3TweaksModManager\ME3TweaksModManager.exe"
-& $pwsh -NoProfile -File tests\Test-Manager.ps1 -Manager $manager
+& $pwsh -NoProfile -File tests\Test-Manager.ps1 -Manager $manager -Archive $archive
 ```
 
-Substitute your paths. Neither local check installs the mod or starts LE3. The manager check opens the desktop application in compiler mode and may leave it open.
+Substitute your paths. These checks leave the game closed and the mod uninstalled. The last command opens the desktop application in compiler mode and may leave it open.
 
 | Check | What a pass means |
 | --- | --- |
-| [CI](../.github/workflows/ci.yml) and [Test.ps1](../tests/Test.ps1) | Two builds agree byte for byte. ZIP layout, checksums, installer dependencies, M3M headers, function signatures, mount, menu transitions and talk table references pass. |
+| [CI](../.github/workflows/ci.yml) and [Test.ps1](../tests/Test.ps1) | Two builds agree byte for byte. M3M headers, function signatures, mount, menu transitions and talk table references pass. With `-Archive`, the deployed files match a fresh build and M3 can read each merge independently. |
+| [Test-Installer.ps1](../tests/Test-Installer.ps1) | Invoked by Test.ps1. M3 parses the staged descriptor, checks the support link and resolves the default and dependencies with and without the Community Patch. It plans each eligible install against a simulated target and checks the selected merge and menu. For a deployed archive, the importer must report both `ValidMod` and `DeployedWithM3`. |
 | [Behavior tests](../tests/Test-Behavior.ps1) | The packaged function bodies execute against synthetic objects after mechanical syntax translation to C#. Cases exercise restoration, arrival, repeated visits, overrides, hints, newly eligible locations, active depots and unrelated objects. This simulation cannot validate UE3 native calls. |
 | [Test-Game.ps1](../tests/Test-Game.ps1) | Legendary Explorer compiles each pair of functions against a fresh in-memory copy of the supplied LE3 package, then chains mode changes and Restore. Each pass serializes, reopens and decompiles the output. The installed package hash must stay unchanged. |
 | [Test-Maps.ps1](../tests/Test-Maps.ps1) | Runs inside the game check. Checks local ID collisions and walks live package references. Optional `-Inventory` writes `.work/depots.csv` with map, cluster, system, relay, coordinates, class and export number. Names fall back to IDs if English text is unavailable. |
@@ -40,7 +44,7 @@ These are alternative maps. Do not add the counts together. The inspected setup 
 
 Use separate manual saves with a partially empty tank. Record the LE3 build, installed mods, mode and fuel gauge before and after each check. Compare fuel in place so travel costs are not mistaken for a reward.
 
-- [ ] Import the player ZIP into M3 and run its deployment checks. Verify one default, one selectable mode at a time, and no extra hidden options visible. Check that Manual and Reveal need the Community Patch and automatic modes remain available without it.
+- [ ] Drag the intact player 7z into M3 and confirm there is no improper deployment warning. Verify one default, one selectable mode at a time, and no extra hidden options visible. Check that Manual and Reveal need the Community Patch and automatic modes remain available without it.
 - [ ] Load a save with a known uncollected wreck. Open the map in the default mode. Check no reward, fuel animation, hint or scan pulse. Confirm ordinary war assets remain discoverable and completion reaches 100% when only fuel was missing.
 - [ ] For **After travel only**, open and reopen in a system with a wreck. Leave it untouched. Jump to Antaeus in Hades Gamma, then fly to Cacus. Only the destination should clear at each step. Check a return trip and returning from a planet detail view.
 - [ ] Repeat with **Current system on open and arrival**. Verify the starting system clears too. Check galaxy, cluster, system and planet views for correct controls, markers, title, tank and alert display.
@@ -53,5 +57,5 @@ Use separate manual saves with a partially empty tank. Record the LE3 build, ins
 ## Publish
 
 1. Confirm the DLC name, plot and string IDs with the modding community and recheck the [LE3 mount database](https://me3tweaks.com/mods/known_dlc_mods?game=6). Test any ID changes on fresh saves. Do not change IDs after release without a migration plan.
-2. Record the live results and known conflicts. Update the version and status in [moddesc.ini](../src/moddesc.ini) and the [README](../README.md). Rebuild and rerun the checks on the final commit.
-3. From the clean commit, run `& $pwsh -NoProfile -File tools\Source.ps1`. Publish the player ZIP, matching source ZIP and both SHA-256 files together. In CI, extract the outer artifact first. Never publish the local tool cache, inventory, personal saves, game packages or third-party mod files.
+2. Record the live results and known conflicts. Update the version in [moddesc.template.ini](../src/moddesc.template.ini) and the [README](../README.md). Check the [project page](https://github.com/Merculous/LE3-No-Fuel-Gathering) linked by Mod Manager. Rebuild and rerun the checks on the final commit.
+3. From the clean commit, run `& $pwsh -NoProfile -File tools\Source.ps1`. Publish the M3 player 7z, matching source ZIP and both SHA-256 files together. Never publish the local tool cache, inventory, personal saves, game packages or third-party mod files.

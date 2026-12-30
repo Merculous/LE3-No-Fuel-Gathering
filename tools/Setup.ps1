@@ -27,4 +27,7 @@ Install-Archive 'https://github.com/ME3Tweaks/LegendaryExplorer/releases/downloa
     '150e862764f0d86ef69ca77646d2e1f4ba30e0441d2f71e1bb8c392e96c20b0e' 'lex' 'lex.7z'
 Install-Archive 'https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerShell-7.7.1-win-x64.zip' `
     '8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48' 'pwsh' 'pwsh.zip'
+# The official self-extractor is an archive. Read it with tar without running it.
+Install-Archive 'https://github.com/ME3Tweaks/ME3TweaksModManager/releases/download/9.2.2.138/ME3TweaksModManagerExtractor_9.2.2.138.exe' `
+    '358091eb5370c5ac1cdca02b256ae23357aab9542ab9aa57331e8e778d56d631' '.' 'm3-extractor.exe'
 Write-Host 'Build tools ready in .tools'

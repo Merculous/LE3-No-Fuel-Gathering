@@ -1,7 +1,7 @@
 #requires -Version 7.6
 # These checks run on a clean Windows runner without Mass Effect installed.
 [CmdletBinding()]
-param()
+param([string]$Archive)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -12,16 +12,30 @@ function Assert-Check([bool]$ok, [string]$what) {
     if (!$ok) { throw "Check failed - $what" }
 }
 
+function Assert-SameFiles($expected, $actual) {
+    Assert-Check ($expected.Count -eq $actual.Count) 'file count changed'
+    foreach ($name in $expected.Keys) {
+        Assert-Check ($actual.Contains($name) -and
+            [Linq.Enumerable]::SequenceEqual[byte]($expected[$name], $actual[$name])) "identical contents for $name"
+    }
+}
+
 $build = Join-Path $PSScriptRoot '../tools/Build.ps1'
+$first = Read-ModFiles (& $build)
 $path = & $build
-$hash = (Get-FileHash $path).Hash
-$path = & $build
-Assert-Check ($hash -eq (Get-FileHash $path).Hash) 'builds must be byte-identical'
-Assert-Check ((Get-Content "$path.sha256") -eq "$hash  $([IO.Path]::GetFileName($path))") 'checksum'
 $release = Read-Release $path
+Assert-SameFiles $first $release.Files
+if ($Archive) {
+    $path = (Resolve-Path -LiteralPath $Archive).Path
+    $release = Read-Release $path
+    Assert-SameFiles $first $release.Files
+    Write-Host "PASS all $($first.Count) deployed files match the staged mod"
+}
+& "$PSHOME/pwsh.exe" -NoProfile -NonInteractive -STA -File "$PSScriptRoot/Test-Installer.ps1" -Path $path
+if ($LASTEXITCODE) { throw 'M3 installer validation failed' }
 $ini = $release.Descriptor
 $expected = [ordered]@{ Galaxy=1; Travel=2; System=3; Reveal=4; Manual=5; Restore=0 }
-Assert-Check (($release.Modes.Keys -join ',') -ceq ($expected.Keys -join ',')) 'exact installer modes and order'
+Assert-Check (!(Compare-Object @($release.Modes.Keys) @($expected.Keys) -CaseSensitive)) 'exact installer modes'
 Assert-Check ($ini -match '(?m)^game = LE3\r?$' -and $ini -notmatch '(?m)^mergemods\s*=|@\w+@') 'LE3 alternates only'
 Assert-Check ($ini.Contains('[CUSTOMDLC]') -and $ini.Contains('destdirs = DLC_MOD_NoFuelGathering')) 'settings DLC'
 Assert-Check ($ini.Contains('Condition=COND_DLC_PRESENT,ConditionalDLC=DLC_MOD_LE3Patch,ModOperation=OP_NOTHING,OptionKey=NFGPatch') -and

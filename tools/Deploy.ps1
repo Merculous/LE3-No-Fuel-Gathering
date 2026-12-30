@@ -1,0 +1,70 @@
+#requires -Version 7.6
+# Run in a fresh Windows pwsh process. Never install anything or launch the game.
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Game)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$root = Split-Path $PSScriptRoot
+$gameDir = (Resolve-Path -LiteralPath $Game).Path
+if (!(Test-Path -LiteralPath "$gameDir/Binaries/Win64/MassEffect3.exe")) {
+    throw 'Pass the Legendary Edition Game\ME3 directory.'
+}
+$pwsh = Join-Path $PSHOME 'pwsh.exe'
+$stage = & $pwsh -NoProfile -NonInteractive -File "$PSScriptRoot/Build.ps1"
+if ($LASTEXITCODE) { throw 'Could not stage mod' }
+
+# Use M3's own disk parser, preflight, deployment checks and archive worker.
+# Its CLI can compile individual merges but does not expose Deploy Mod.
+. "$PSScriptRoot/M3.ps1"
+Import-ModManager
+$gameId = [LegendaryExplorerCore.Packages.MEGame]::LE3
+$mod = [ME3TweaksModManager.modmanager.objects.mod.Mod]::new((Join-Path $stage 'moddesc.ini'), $gameId, $false)
+if (!$mod.ValidMod) { throw "Mod Manager rejected the staged mod. $($mod.LoadFailedReason)" }
+if (![ME3TweaksModManager.modmanager.deployment.ArchiveDeployment]::CanDeployMod($mod)) {
+    throw 'M3 cannot deploy this mod in the current environment. Check the LE3 backup in Mod Manager.'
+}
+[LegendaryExplorerCore.Compression.OodleHelper]::LoadOodleDll("$gameDir\Binaries\Win64\oo2core_8_win64.dll")
+[LegendaryExplorerCore.LegendaryExplorerCoreLib]::InitLib([Threading.Tasks.TaskScheduler]::Default, $null, $null, @('LE3'), $false)
+[LegendaryExplorerCore.GameFilesystem.LE3Directory]::DefaultGamePath = $gameDir
+$target = [ME3TweaksCoreWPF.Targets.GameTargetWPF]::new($gameId, $gameDir, $false, $false, $false, $false)
+$reason = $target.ValidateTarget($false)
+if (!$target.IsValid) { throw "M3 cannot validate the game target. $reason" }
+$panel = [ME3TweaksModManager.modmanager.usercontrols.ArchiveDeploymentPanel]::new($mod)
+$validation = [ME3TweaksModManager.modmanager.objects.deployment.DeploymentValidationTarget]::new(
+    $panel, $gameId, [ME3TweaksCoreWPF.Targets.GameTargetWPF[]]@($target))
+if (!$validation.SelectedTarget) { throw 'M3 could not select the LE3 validation target.' }
+$checks = [ME3TweaksModManager.modmanager.objects.deployment.EncompassingModDeploymentCheck]::new($mod, $validation)
+$panel.ModsInDeployment.Add($checks)
+$checks.RunChecks()
+if (!$checks.DeploymentChecklistItems.Count -or $checks.CheckCancelled) { throw 'M3 preflight incomplete' }
+foreach ($item in $checks.DeploymentChecklistItems) {
+    Write-Host "M3 - $($item.ItemText)"
+    foreach ($note in @($item.GetInfoWarnings()) + @($item.GetSignificantIssues())) { Write-Warning $note.Message }
+    if (!$item.CheckDone -or $item.DeploymentBlocking) {
+        throw "M3 preflight failed. $($item.ItemText) $($item.GetBlockingErrors().Message -join ' ')"
+    }
+}
+
+$version = $mod.ModVersionString
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Unexpected version' }
+$name = "No-Fuel-Gathering-LE3-$version.7z"
+$work = Join-Path $root ".work/deploy-$([guid]::NewGuid().ToString('N'))"
+[void][IO.Directory]::CreateDirectory($work)
+$archive = Join-Path $work $name
+$job = [ComponentModel.DoWorkEventArgs]::new($archive)
+$worker = $panel.GetType().GetMethod('Deployment_BackgroundThread', [Reflection.BindingFlags]'Instance,NonPublic')
+$worker.Invoke($panel, @($null, $job))
+Write-Host "M3 - $($panel.OperationText)"
+if ($null -eq $job.Result -or !(Test-Path -LiteralPath $archive)) { throw 'Mod Manager deployment failed' }
+
+# Reopen the 7z through the same Mod constructor as the archive importer. Verify
+# every file against a fresh build before exposing the archive in dist.
+& $pwsh -NoProfile -NonInteractive -File "$root/tests/Test.ps1" -Archive $archive
+if ($LASTEXITCODE) { throw 'Deployed archive validation failed' }
+$dist = [IO.Directory]::CreateDirectory((Join-Path $root 'dist')).FullName
+$output = Join-Path $dist $name
+[IO.File]::Copy($archive, $output, $true)
+$digest = (Get-FileHash -LiteralPath $output).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText("$output.sha256", "$digest  $name" + [char]10)
+Write-Host "Verified $name ($digest)"
+$output
