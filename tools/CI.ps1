@@ -34,7 +34,8 @@ try {
         & "$PSScriptRoot/Source.ps1" -Directory $out
         $zip = @(Get-ChildItem -LiteralPath $out -File -Filter '*.zip')
         if ($zip.Count -ne 1) { throw 'Expected one source archive.' }
-        tar.exe -xf $zip[0].FullName -C $copy --strip-components 1
+        # Git Bash puts GNU tar first on PATH. It treats a drive letter as a remote host.
+        & "$env:SystemRoot\System32\tar.exe" -xf $zip[0].FullName -C $copy --strip-components 1
         if ($LASTEXITCODE) { throw 'Cannot extract source.' }
         # Only the upstream downloads are shared. Recheck and extract them in each clean copy.
         & "$copy/tools/Setup.ps1" -Cache $Cache

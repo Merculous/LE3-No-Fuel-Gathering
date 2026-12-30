@@ -22,7 +22,8 @@ function Install-Archive([string]$url, [string]$digest, [string]$folder, [string
         throw "Checksum mismatch. Inspect $archive and remove the bad copy before retrying."
     }
     [void][IO.Directory]::CreateDirectory($destination)
-    tar.exe -xf $archive -C $destination
+    # Windows tar supports both the self-extracting 7z and Windows drive paths.
+    & "$env:SystemRoot\System32\tar.exe" -xf $archive -C $destination
     if ($LASTEXITCODE -ne 0) { throw "Could not extract $archive with Windows tar.exe." }
 }
 
