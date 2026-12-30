@@ -60,9 +60,46 @@ $work = Join-Path $root ".work/deploy-$([guid]::NewGuid().ToString('N'))"
 $archive = Join-Path $work $name
 $job = [ComponentModel.DoWorkEventArgs]::new($archive)
 $worker = $panel.GetType().GetMethod('Deployment_BackgroundThread', [Reflection.BindingFlags]'Instance,NonPublic')
-$worker.Invoke($panel, @($null, $job))
-Write-Host "M3 - $($panel.OperationText)"
-if ($null -eq $job.Result -or !(Test-Path -LiteralPath $archive)) { throw 'Mod Manager deployment failed' }
+# This pinned M3 worker sets OperationText after validating the archive, then
+# unconditionally launches Explorer. Finish at that synchronous notification.
+# A .NET handler also works on the worker's background progress threads.
+Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+public sealed class ArchiveValidated : Exception
+{
+    public static void Watch(INotifyPropertyChanged panel, string success)
+    {
+        if (String.IsNullOrWhiteSpace(success)) throw new ArgumentException("Missing M3 success message");
+        var status = panel.GetType().GetProperty("OperationText");
+        panel.PropertyChanged += (sender, change) => {
+            if (change.PropertyName == "OperationText" && (string)status.GetValue(sender) == success)
+                throw new ArchiveValidated();
+        };
+    }
+}
+'@
+$success = [Windows.Application]::Current.Resources['string_deploymentSucceeded']
+[ArchiveValidated]::Watch($panel, $success)
+# Check the callback before starting any work. Fail closed if the UI contract changes.
+$previous = $panel.OperationText
+try {
+    $panel.OperationText = $success
+    throw 'M3 did not signal completion synchronously. Refusing to open Explorer.'
+} catch {
+    if ($_.Exception.GetBaseException() -isnot [ArchiveValidated]) { throw }
+}
+$panel.OperationText = $previous
+try {
+    $worker.Invoke($panel, @($null, $job))
+    throw "M3 did not complete archive validation. $($panel.OperationText)"
+} catch {
+    if ($_.Exception.GetBaseException() -isnot [ArchiveValidated]) { throw }
+}
+if ($panel.OperationText -cne $success -or !(Test-Path -LiteralPath $archive -PathType Leaf)) {
+    throw 'Mod Manager deployment failed'
+}
+Write-Host "M3 - $($panel.OperationText) (no Explorer window)"
 
 # M3 assigns wall-clock timestamps during deployment, even with fixed input times.
 # Remove only those fields via M3's bundled 7-Zip. Never recompress the mod.

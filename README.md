@@ -1,6 +1,6 @@
 # No Fuel Gathering
 
-A galaxy map mod for **Mass Effect 3 Legendary Edition on Windows**.
+A galaxy map mod for **Mass Effect 3 Legendary Edition on Windows** by [Merculous](https://github.com/Merculous). GPT 6.3 Astra helped write the code.
 
 **[Download the rolling prerelease](https://github.com/Merculous/LE3-No-Fuel-Gathering/releases/tag/preview)** · [Testing checklist](docs/Testing.md) · [Developer guide](docs/Development.md)
 
@@ -16,9 +16,11 @@ I can [refuel at the Citadel](https://www.gamerguides.com/mass-effect-3-legendar
 
 ## Install or update
 
+**Use 0.1.3 or newer.** Version 0.1.2 can fail while compiling `NFG_FuelMode` at line 53. If you saw that error, import the corrected archive and reapply your preferred mode. If the preview still lists 0.1.2, wait for the next build.
+
 1. Close the game. Use [ME3Tweaks Mod Manager](https://me3tweaks.com/modmanager/) **9.0 or later** to back up a clean LE3 installation. Install content mods before texture mods.
 2. Install the [LE3 Community Patch](https://www.nexusmods.com/masseffectlegendaryedition/mods/13) first for the Manual and Reveal installer choices. If you use its Persistent Settings option, install that first too.
-3. Download the **LE3 .7z** from the prerelease and drag it intact into Mod Manager. Import it, select LE3 and apply it. The source ZIP is for developers. To upgrade from 0.1.1, import and apply the newer 7z, even if you keep the same mode.
+3. Download the **LE3 .7z** from the prerelease and drag it intact into Mod Manager. Import it, select LE3 and apply it. The source ZIP is for developers. Reapply the mod after importing an update, even if you keep the same mode.
 4. Choose a mode before opening the galaxy map. The preselected mode clears available wrecks across the galaxy. Pick Manual or Reveal to keep the fuel rewards.
 
 ## Pick one mode

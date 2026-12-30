@@ -50,9 +50,9 @@ public event function int GetOptionValue()
     return Selection;
 }
 
-public event function ConstructTextSliderOption(out BioSFHandler_Options.TextSliderOption Option)
+public event function ConstructTextSliderOption(out TextSliderOption Option)
 {
-    local BioSFHandler_Options.OptionText Entry;
+    local OptionText Entry;
     local int i;
     local int MaxIndex;
 

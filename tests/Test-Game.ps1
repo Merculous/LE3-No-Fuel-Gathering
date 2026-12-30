@@ -5,6 +5,7 @@ param(
     [string]$Game = $env:LE3_GAME,
     [string]$Archive,
     [string]$Explorer = (Join-Path $PSScriptRoot '../.tools/lex'),
+    [switch]$Editor,
     [switch]$Inventory
 )
 
@@ -15,14 +16,25 @@ if (!$IsWindows -or !$Game) { throw 'Pass -Game pointing to the Windows Legendar
 $Game = (Resolve-Path -LiteralPath $Game).Path
 $cooked = Join-Path $Game 'BioGame/CookedPCConsole'
 $source = Join-Path $cooked 'SFXGame.pcc'
-$library = Join-Path $Explorer 'LegendaryExplorerCore.dll'
-if ((Get-FileHash -LiteralPath $library).Hash -ne 'B8A90595E9C57F372A55B65E121AB7697416DFE496FB7B130FBD0E0F3D76715E') {
-    throw 'Expected Legendary Explorer Core 6.6.0.6689. Run tools/Setup.ps1.'
+if (!$Archive) {
+    $Archive = & "$PSHOME/pwsh.exe" -NoProfile -NonInteractive -File "$PSScriptRoot/../tools/Build.ps1"
+    if ($LASTEXITCODE) { throw 'Staging failed' }
 }
-if (!$Archive) { $Archive = & "$PSScriptRoot/../tools/Build.ps1" }
 $release = Read-Release $Archive
 
-[void][Reflection.Assembly]::LoadFrom((Resolve-Path $library).Path)
+# M3 ships a different parser than the standalone editor. Use the installation
+# compiler by default and keep the editor check in its own process.
+if ($Editor) {
+    $library = Join-Path $Explorer 'LegendaryExplorerCore.dll'
+    if ((Get-FileHash -LiteralPath $library).Hash -ne 'B8A90595E9C57F372A55B65E121AB7697416DFE496FB7B130FBD0E0F3D76715E') {
+        throw 'Expected Legendary Explorer Core 6.6.0.6689. Run tools/Setup.ps1.'
+    }
+    [void][Reflection.Assembly]::LoadFrom((Resolve-Path $library).Path)
+} else {
+    . "$PSScriptRoot/../tools/M3.ps1"
+    Import-ModManager
+}
+Write-Host "Compiling with $([LegendaryExplorerCore.UnrealScript.UnrealScriptCompiler].Assembly.FullName)"
 [LegendaryExplorerCore.Compression.OodleHelper]::LoadOodleDll((Join-Path $Game 'Binaries/Win64/oo2core_8_win64.dll'))
 [LegendaryExplorerCore.LegendaryExplorerCoreLib]::InitLib([Threading.Tasks.TaskScheduler]::Default, $null, $null, @('LE3'), $false)
 [LegendaryExplorerCore.GameFilesystem.LE3Directory]::DefaultGamePath = $Game

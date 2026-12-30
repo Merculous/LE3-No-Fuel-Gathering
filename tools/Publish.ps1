@@ -60,7 +60,11 @@ $notes = @"
 <!-- no-fuel-gathering-preview -->
 **[Download the LE3 installer]($url/releases/download/preview/No-Fuel-Gathering-LE3-$version-$short.7z)**
 
+By [Merculous](https://github.com/Merculous). GPT 6.3 Astra helped write the code.
+
 Drag the intact 7z into [ME3Tweaks Mod Manager](https://me3tweaks.com/modmanager/) 9.0 or later. Choose a mode before opening the galaxy map. Manual and Reveal require the [LE3 Community Patch](https://www.nexusmods.com/masseffectlegendaryedition/mods/13).
+
+If 0.1.2 reported an NFG_FuelMode error at line 53, import this update and reapply your preferred mode.
 
 **Make a separate save first.** The default marks available fuel wrecks collected without adding fuel. Changing modes or uninstalling cannot undo saved visits.
 

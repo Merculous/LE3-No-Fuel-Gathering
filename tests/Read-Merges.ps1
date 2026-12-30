@@ -22,12 +22,29 @@ foreach ($name in $files.Keys) {
         if (Compare-Object $needed @($merge.Assets.Keys) -CaseSensitive) { throw "Unexpected embedded files for $id" }
         foreach ($change in $manifest.files[0].changes) {
             if ($change.classupdate -and !$change.scriptupdate) {
-                $file = $change.classupdate.assetname
-                $change.classupdate | Add-Member -NotePropertyName scripttext -NotePropertyValue ($merge.Assets[$file].AsString())
+                $kind = 'Class'
+                $update = $change.classupdate
+                $file = $update.assetname
             } elseif ($change.scriptupdate -and !$change.classupdate) {
-                $file = $change.scriptupdate.scriptfilename
-                $change.scriptupdate.scripttext = $merge.Assets[$file].AsString()
+                $kind = 'Function'
+                $update = $change.scriptupdate
+                $file = $update.scriptfilename
             } else { throw "Unexpected change in $id" }
+
+            # The standalone editor accepts some declarations M3 rejects during
+            # installation. Parse the actual packaged text with M3's own library.
+            $code = $merge.Assets[$file].AsString()
+            $log = [LegendaryExplorerCore.UnrealScript.Compiling.Errors.MessageLog]::new()
+            $result = [LegendaryExplorerCore.UnrealScript.UnrealScriptCompiler]::CompileOutlineAST($code, $kind, $log, 'LE3')
+            if ($log.HasErrors -or !$result.Item1 -or $result.Item1.Name -cne $change.entryname.Split('.')[-1]) {
+                throw "M3 parser rejected $id/$file. $($log.AllErrors -join ' ')"
+            }
+            if ($kind -eq 'Function') {
+                if ($null -ne $update.scripttext) { throw "Unexpected inline script in $id/$file" }
+                $update.scripttext = $code
+            } else {
+                $update | Add-Member -NotePropertyName scripttext -NotePropertyValue $code
+            }
         }
         $modes[$id] = $manifest
     } finally { $stream.Dispose() }

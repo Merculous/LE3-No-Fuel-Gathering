@@ -34,6 +34,7 @@ if ($Archive) {
 & "$PSHOME/pwsh.exe" -NoProfile -NonInteractive -STA -File "$PSScriptRoot/Test-Installer.ps1" -Path $path
 if ($LASTEXITCODE) { throw 'M3 installer validation failed' }
 $ini = $release.Descriptor
+Assert-Check ($ini -cmatch '(?m)^moddev = Merculous\r?$' -and $ini.Contains('GPT 6.3 Astra')) 'author and code assistance credits'
 $expected = [ordered]@{ Galaxy=1; Travel=2; System=3; Reveal=4; Manual=5; Restore=0 }
 Assert-Check (!(Compare-Object @($release.Modes.Keys) @($expected.Keys) -CaseSensitive)) 'exact installer modes'
 Assert-Check ($ini -match '(?m)^game = LE3\r?$' -and $ini -notmatch '(?m)^mergemods\s*=|@\w+@') 'LE3 alternates only'
@@ -130,5 +131,5 @@ foreach ($lang in 'INT','DEU','ESN','FRA','ITA','JPN','POL','RUS') {
         Assert-Check (![string]::IsNullOrWhiteSpace($tlk.FindDataById($id,$false,$true,$true))) "TLK $lang missing $id"
     }
 }
-Write-Host 'PASS installer, script outlines, DLC, menu choices, TLKs and reproducibility'
+Write-Host 'PASS installer, M3 and editor script outlines, DLC, menu choices, TLKs and reproducibility'
 Test-Behavior $release

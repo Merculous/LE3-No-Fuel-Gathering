@@ -20,9 +20,9 @@ function ConvertTo-TestSlider([string]$code) {
     $code = $code -creplace '(?s)defaultproperties.*$', '}'
     $code = $code.Replace('var ', 'private ').Replace('private function ', 'private ').Replace('public event function ', 'public ')
     $code = $code -creplace 'public (ApplyOptionValue|ConstructTextSliderOption|ResetToDefault|SaveOption)\(', 'public void $1('
-    $code = $code.Replace('out BioSFHandler_', 'BioSFHandler_').Replace('Option.Values.Length = 0;', 'Option.Values.Clear();')
+    $code = $code.Replace('out TextSliderOption ', 'BioSFHandler_Options.TextSliderOption ').Replace('Option.Values.Length = 0;', 'Option.Values.Clear();')
     $code = $code.Replace('int(Outer.GuiMode)', 'Outer.GuiMode').Replace('int(Saved >= 10)', '(Saved >= 10 ? 1 : 0)')
-    $code = $code.Replace('stringref(', '(').Replace('local BioSFHandler_Options.OptionText Entry;', 'BioSFHandler_Options.OptionText Entry = default;')
+    $code = $code.Replace('stringref(', '(').Replace('local OptionText Entry;', 'BioSFHandler_Options.OptionText Entry = default;')
     ConvertTo-TestFunction $code
 }
 
