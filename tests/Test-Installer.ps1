@@ -40,7 +40,7 @@ function Test-FilePlan($mod, $target, $choice, $fov) {
 function Test-Choices($mod) {
     if (!$mod.ValidMod) { throw "Mod Manager rejected the mod. $($mod.LoadFailedReason)" }
     if ($mod.Game -ne 'LE3' -or $mod.ModName -cne 'No Fuel Gathering') { throw 'Wrong mod' }
-    if ($mod.ModWebsite -cne 'https://github.com/Merculous/LE3-No-Fuel-Gathering') { throw 'Incorrect project link' }
+    if ($mod.ModWebsite -cne 'https://www.nexusmods.com/masseffectlegendaryedition/mods/3720') { throw 'Incorrect Nexus Mods link' }
     $target = [ME3TweaksCoreWPF.Targets.GameTargetWPF]::new($mod.Game, "$PSScriptRoot\..\.work\plan", $false, $false, $true, $true)
     $options = $mod.GetAllAlternates()
     $visible = @($options | Where-Object { !$_.IsHidden })

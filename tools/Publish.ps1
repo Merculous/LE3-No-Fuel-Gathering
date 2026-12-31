@@ -58,7 +58,7 @@ $title = "No Fuel Gathering $version - Preview ($short)"
 $url = "https://github.com/$repo"
 $notes = @"
 <!-- no-fuel-gathering-preview -->
-**[Download the LE3 installer]($url/releases/download/preview/No-Fuel-Gathering-LE3-$version-$short.7z)**
+**[Download the LE3 installer]($url/releases/download/preview/No-Fuel-Gathering-LE3-$version-$short.7z)** · [View on Nexus Mods](https://www.nexusmods.com/masseffectlegendaryedition/mods/3720)
 
 By [Merculous](https://github.com/Merculous). GPT 6.3 Astra helped write the code.
 
